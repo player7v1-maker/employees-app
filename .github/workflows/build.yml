@@ -1,0 +1,71 @@
+name: Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build
+  cancel-in-progress: true
+env:
+  LANG: en_US.UTF-8
+  EXPO_NO_TELEMETRY: '1'
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare
+        env:
+          APP_HOST: ${{ secrets.APP_HOST }}
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_OWNER: ${{ secrets.APP_OWNER }}
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          set -eo pipefail
+          [ "${#IPA_PASSWORD}" -ge 12 ] || { echo "IPA_PASSWORD is missing or shorter than 12"; exit 1; }
+          python3 inject.py
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          xcodebuild -version
+          npm ci --no-audit --no-fund > npm.log 2>&1 || { echo "npm failed"; exit 1; }
+          npx expo prebuild -p ios --no-install > prebuild.log 2>&1 || { echo "prebuild failed"; exit 1; }
+          (cd ios && pod install) > pods.log 2>&1 || { echo "pods failed"; exit 1; }
+      - name: Build
+        run: |
+          set -o pipefail
+          NAME="$(basename ios/*.xcworkspace .xcworkspace)"
+          xcodebuild -workspace "ios/$NAME.xcworkspace" -scheme "$NAME" -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 \
+            || { echo "build failed"; grep -oE "[A-Za-z]+\.swift:[0-9]+:[0-9]+: error: .*" build.log | sort -u | head -30; exit 1; }
+          mkdir Payload; cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry employees.ipa Payload
+          rm -rf Payload/*.app/PlugIns; zip -qry employees_no_card.ipa Payload
+      - name: Lock
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          command -v 7zz > /dev/null || brew install -q sevenzip > /dev/null 2>&1
+          7zz a -mhe=on "-p$IPA_PASSWORD" employees.7z employees.ipa employees_no_card.ipa build.log > /dev/null
+          ls -l employees.7z
+      - uses: actions/upload-artifact@v4
+        with:
+          name: employees
+          path: employees.7z
+          retention-days: 3
+      - name: Lock the logs
+        if: failure()
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          command -v 7zz > /dev/null || brew install -q sevenzip > /dev/null 2>&1
+          [ -n "$IPA_PASSWORD" ] && 7zz a -mhe=on "-p$IPA_PASSWORD" logs.7z *.log > /dev/null
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs
+          path: logs.7z
+          if-no-files-found: ignore
+          retention-days: 3

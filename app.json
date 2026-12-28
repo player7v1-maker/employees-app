@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "الموظفين",
+    "slug": "employees",
+    "scheme": "employees",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "__ID__.employees",
+      "buildNumber": "17",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ar",
+        "CFBundleLocalizations": [
+          "ar"
+        ],
+        "UIBackgroundModes": [
+          "audio",
+          "fetch"
+        ],
+        "NSMicrophoneUsageDescription": "عشان الموظف يسمعك وقت المكالمة.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "BGTaskSchedulerPermittedIdentifiers": [
+          "__ID__.employees.refresh"
+        ],
+        "NSPhotoLibraryUsageDescription": "عشان ترسل صورة للموظف.",
+        "NSPhotoLibraryAddUsageDescription": "عشان تحفظ صورة أرسلها الموظف.",
+        "NSFaceIDUsageDescription": "عشان ما يفتح محادثاتك غيرك.",
+        "NSCameraUsageDescription": "عشان تصور شي وترسله للموظف."
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "runtimeVersion": "3",
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#DAD9D4",
+          "image": "./assets/splash.png",
+          "imageWidth": 220
+        }
+      ],
+      "./plugins/shortcuts.js",
+      "./plugins/card.js"
+    ],
+    "backgroundColor": "#DAD9D4",
+    "updates": {
+      "url": "https://__HOST__/calls/updates",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}
