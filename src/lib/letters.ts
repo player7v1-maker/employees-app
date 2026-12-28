@@ -25,9 +25,14 @@ const changed = () => { version++; subs.forEach((f) => f()); };
 export const useLetters = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => version);
 export const now = (e: Employee, l: Letter) => edits.get(key(e, l)) ?? l.text;
 export const isOff = (e: Employee, l: Letter) => off.has(key(e, l));
+
+export const going = (e: Employee, all: Letter[]) => (all.length === 1 ? all : all.filter((l) => !isOff(e, l)));
 export const write = (e: Employee, l: Letter, text?: string) => { if (text === undefined || text === l.text) edits.delete(key(e, l)); else edits.set(key(e, l), text); changed(); };
 export const drop = (e: Employee, l: Letter, yes: boolean) => { if (yes) off.add(key(e, l)); else off.delete(key(e, l)); changed(); };
 
-export const decision = (e: Employee, all: Letter[]) => [SEND, ...all.filter((l) => !isOff(e, l)).map((l) => `${MARK}رقم ${l.n}، ${l.name}: ${now(e, l).trim()}`)].join('\n\n');
+export const stash = () => ({ edits: [...edits].slice(-40), off: [...off].slice(-40) });
+export const unstash = (x?: { edits?: [string, string][]; off?: string[] }) => { for (const [k, v] of x?.edits ?? []) if (!edits.has(k)) edits.set(k, v); for (const k of x?.off ?? []) off.add(k); changed(); };
+
+export const decision = (e: Employee, all: Letter[]) => [SEND, ...going(e, all).map((l) => `${MARK}رقم ${l.n}، ${l.name}: ${now(e, l).trim()}`)].join('\n\n');
 
 export const editing: { at?: { e: Employee; m: Message; l: Letter; all: Letter[] } } = {};

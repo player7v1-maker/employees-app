@@ -13,7 +13,8 @@ export type CallEvent = {
 
   unsent?: boolean;
 };
-type Events = { onChange: (e: CallEvent) => void; onVoice: (e: { level: number }) => void; onLevel: (e: { level: number }) => void; onOpen: (e: { emp: string }) => void; onShare: () => void };
+type Events = { onChange: (e: CallEvent) => void; onVoice: (e: { level: number }) => void; onLevel: (e: { level: number }) => void; onOpen: (e: { emp: string }) => void; onShare: () => void; onHere: () => void; onGo: (e: { emp: string }) => void; onDevices: () => void; onReply: (e: { emp: string; text: string; ask?: string; yes?: boolean }) => void };
+type Sound = { id: string; name: string };
 declare class EmployeeCall extends NativeModule<Events> {
   start(emp: string, name: string, base: string, token: string): Promise<void>;
   end(): void;
@@ -63,7 +64,7 @@ declare class EmployeeCall extends NativeModule<Events> {
 
   showFile(id: string): Promise<void>;
 
-  takeShared(id: string): Promise<{ text: string; uri?: string; name?: string } | null>;
+  takeShared(id: string): Promise<{ text: string; uri?: string; name?: string; id?: string; more?: { id: string; uri: string; name?: string }[] } | null>;
 
   remind(emp: string, text: string, at: number): Promise<void>;
 
@@ -82,6 +83,17 @@ declare class EmployeeCall extends NativeModule<Events> {
   setLock(on: boolean): Promise<boolean>;
 
   noteCut(base: string, token: string, emp: string): Promise<string>;
+
+  here?(): boolean;
+
+  arrived?(m: { emp: string; text: string; id: string; here: boolean; hush: boolean; ask?: string; need?: boolean }): void;
+
+  read?(emp: string): void;
+
+  devices?(): Promise<{ mics: Sound[]; speakers: Sound[]; mic: string; speaker: string }>;
+  setDevice?(kind: 'mic' | 'speaker', id: string): Promise<void>;
+
+  add?(file: Blob, name?: string): Promise<{ id: string; uri: string; name?: string }>;
 }
 const native = requireOptionalNativeModule<EmployeeCall>('EmployeeCall');
 export default native;

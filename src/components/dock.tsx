@@ -1,10 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { FULL } from '@modules/employee-call';
 import { useCall } from '@/lib/call';
 import type { Employee } from '@/lib/employees';
+import { useRoom } from '@/lib/desk';
 import { C } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 import { buzz } from './tap';
@@ -55,23 +56,22 @@ export function Dock({ e, tip }: { e: Employee; tip?: string }) {
     : call.hearing ? (call.manual ? 'أسمعك، وأرسل إذا خلصت' : 'أسمعك')
     : !FULL ? 'أسمعك، وأرسل إذا خلصت'
     : idle ? 'كلامك طويل؟ اضغط مطولًا' : 'تكلم، أسمعك';
-  const [label, icon, hint]: [string, IconName, string] = muted ? ['افتحه', 'mic', 'افتح المايك'] : his ? ['قاطعه', 'hand', `سكّت ${e.name} ويسمعك`] : unsent ? ['أعده', 'up', 'أعد إرسال كلامك'] : ['أرسل', 'up', 'أرسل كلامك الحين'];
+  const [label, icon, hint]: [string, IconName, string] = muted ? ['افتحه', 'mic', 'فك الكتم'] : his ? ['قاطعه', 'hand', `سكّت ${e.name} ويسمعك`] : unsent ? ['أعده', 'up', 'أعد إرسال كلامك'] : ['أرسل', 'up', 'أرسل كلامك الحين'];
   const bright = live || muted || (unsent && mine);
 
-  const { width: w, height: h } = useWindowDimensions(), width = w - 24, height = Math.round(Math.min(190, Math.max(84, h * 0.2)));
+  const { width: w, height: h } = useRoom(), width = w - 28, height = h < 700 ? 44 : 56;
   const grow = useSharedValue(1);
   useEffect(() => { grow.value = withSpring(holding ? 1.02 : 1, { damping: 14, stiffness: 260 }); }, [holding, grow]);
   const body = useAnimatedStyle(() => ({ transform: [{ scale: grow.value }] }));
-  const pill = { height: 44, minWidth: 92, paddingHorizontal: 16, borderRadius: 14, borderCurve: 'continuous', flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' } as const;
+  const pill = { minHeight: 44, minWidth: 92, paddingHorizontal: 16, borderRadius: 14, borderCurve: 'continuous', flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
-    <Animated.View style={[{ marginHorizontal: 12 }, body]}>
-      <Pressable accessible={now !== 'thinking'} accessibilityRole="button" accessibilityLabel={busy || held || (his && !FULL) ? text : hint} accessibilityHint={FULL ? 'ضغطة مطولة: تتكلم براحتك وأول ما تفك ينرسل' : undefined} accessibilityLiveRegion="polite" delayLongPress={260} pressRetentionOffset={400}
+    <Animated.View style={[{ marginHorizontal: 14 }, body]}>
+      <Pressable accessible={now !== 'thinking'} accessibilityRole="button" accessibilityLabel={busy || held || (his && !FULL) ? text : hint} accessibilityHint={FULL ? 'ضغطة مطولة: تتكلم براحتك، وأول ما تفك ينرسل' : undefined} accessibilityLiveRegion="polite" delayLongPress={260} pressRetentionOffset={400}
         onPress={tap} onLongPress={() => press(true)} onPressOut={() => press(false)}
         style={({ pressed }) => ({ backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', opacity: pressed && !holding ? 0.9 : 1 })}>
-        <View pointerEvents="none" style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 12 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: unsent && mine && !note ? C.alertInk : C.onInk, fontSize: 15, lineHeight: 25, writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text></View>
-        <View pointerEvents="none"><WaveLine wave={wave} busy={busy} lit={live || his} width={width} height={height} /></View>
-        <View pointerEvents="box-none" style={{ minHeight: 58, paddingHorizontal: 14, paddingBottom: 14, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-end' }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingStart: 20, paddingEnd: 12, paddingTop: 10, paddingBottom: 4 }}>
+          <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: unsent && mine && !note ? C.alertInk : C.onInk, fontSize: 15, lineHeight: 25, writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text></View>
           {now === 'thinking' && !holding ? FULL && (
             <Animated.View key="stop" entering={FadeIn.delay(700).duration(200)} exiting={FadeOut.duration(80)}>
               <Pressable accessibilityRole="button" accessibilityLabel={`وقّف ${e.name}`} hitSlop={14} onPress={() => { if (Date.now() - changed.current > 900) { buzz(); hush(); } }}
@@ -83,6 +83,7 @@ export function Dock({ e, tip }: { e: Employee; tip?: string }) {
             </Animated.View>
           ) : null}
         </View>
+        <View pointerEvents="none" style={{ paddingBottom: 10 }}><WaveLine wave={wave} busy={busy} lit={live || his} width={width} height={height} /></View>
       </Pressable>
     </Animated.View>
   );

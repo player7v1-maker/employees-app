@@ -56,6 +56,7 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
       ], intentIdentifiers: []),
     ]))
     CallCard.shared.launch()
+    DispatchQueue.global(qos: .utility).async { Self.sweep() }
 
     if let (url, key) = Link.load() { (base, token) = (url, key) }
     names = UserDefaults.standard.dictionary(forKey: "names") as? [String: String] ?? [:]
@@ -67,6 +68,14 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
     n.addObserver(self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification, object: nil)
     n.addObserver(self, selector: #selector(audioReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
     n.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in UserDefaults.standard.set(true, forKey: "trace.front") }
+  }
+
+  private static func sweep() {
+    let f = FileManager.default, photos = f.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ImagePicker")
+    for u in [f.temporaryDirectory, photos].flatMap({ (try? f.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }) {
+      guard let at = (try? f.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date, Date().timeIntervalSince(at) > 86_400 else { continue }
+      try? f.removeItem(at: u)
+    }
   }
 
   func allow() async -> Bool {
@@ -93,7 +102,14 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
     (base, token, demo) = (nil, "", false)
     Link.save(nil, "")
     rev = -1
+    UserDefaults.standard.removeObject(forKey: "watch.s")
     stop()
+
+    let center = UNUserNotificationCenter.current()
+    center.removeAllDeliveredNotifications()
+    center.removeAllPendingNotificationRequests()
+    unread.removeAll()
+    center.setBadgeCount(0)
   }
 
   func seen(_ r: Int) { if !away { rev = r } }
@@ -166,6 +182,7 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
   private func heartbeat() {
     guard Date().timeIntervalSince(beat) > 300 else { return }
     beat = Date()
+    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["stopped"])
     stopped(after: 45 * 60)
   }
 
@@ -198,6 +215,7 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
       DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: go)
     }
   }
+
   func callEnded() {
     guard away else { return }
 
@@ -209,7 +227,8 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
   }
 
   private func keepAlive() {
-    guard starting == nil, silence?.isPlaying != true, !CallEngine.shared.busy else { return }
+
+    guard starting == nil, silence?.isPlaying != true, !CallEngine.shared.busy, !MainActor.assumeIsolated({ Dictation.shared.on }) else { return }
     starts += 1
     let mine = starts
     starting = mine
@@ -247,6 +266,7 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
     guard let base, var c = URLComponents(url: base.appendingPathComponent("api/sync"), resolvingAgainstBaseURL: false) else { return }
     let from = rev
     c.queryItems = [URLQueryItem(name: "rev", value: String(max(0, from)))] + (quick ? [URLQueryItem(name: "now", value: "1")] : [])
+      + [URLQueryItem(name: "s", value: String(UserDefaults.standard.integer(forKey: "watch.s"))), URLQueryItem(name: "only", value: "seen")]
     guard let url = c.url else { return }
     var r = URLRequest(url: url)
     r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -255,19 +275,38 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
     if code == 401 { throw URLError(.userAuthenticationRequired) }
     guard code == 200, let j = try JSONSerialization.jsonObject(with: d) as? [String: Any], let next = j["rev"] as? Int else { throw URLError(.badServerResponse) }
 
-    guard !Task.isCancelled, away else { return }
+    guard !Task.isCancelled, away, rev == from else { return }
     rev = next
+    if let s = j["s"] as? Int { UserDefaults.standard.set(s, forKey: "watch.s") }
+    for (key, at) in j["state"] as? [String: Any] ?? [:] where key.hasPrefix("seen:") { if let at = at as? Double { read(String(key.dropFirst(5)), at) } }
+    let hush = j["hush"] as? Bool == true
     guard from >= 0, let list = j["messages"] as? [[String: Any]] else { return }
-    for m in list where m["from"] as? String == "emp" && m["call"] == nil {
-      if let id = m["id"] as? String, let emp = m["emp"] as? String, let text = m["text"] as? String { notify(id, emp, text) }
+    let new = list.filter { $0["from"] as? String == "emp" && $0["call"] == nil }
+    var last: [String: String] = [:]
+    for m in new { if let emp = m["emp"] as? String { last[emp] = m["id"] as? String } }
+
+    for m in new { if let id = m["id"] as? String, let emp = m["emp"] as? String, let text = m["text"] as? String { notify(id, emp, text, ring: !hush && last[emp] == id, at: m["at"] as? Double ?? 0) } }
+  }
+
+  private func read(_ emp: String, _ upTo: Double) {
+    Task { @MainActor in
+      let center = UNUserNotificationCenter.current(), all = await center.deliveredNotifications()
+      let old = all.filter { let u = $0.request.content.userInfo; return u["emp"] as? String == emp && (u["at"] as? Double).map { $0 <= upTo } == true }
+      guard !old.isEmpty else { return }
+      let gone = Set(old.map(\.request.identifier))
+      center.removeDeliveredNotifications(withIdentifiers: Array(gone))
+      if !all.contains(where: { $0.request.content.userInfo["emp"] as? String == emp && !gone.contains($0.request.identifier) }) { self.unread.remove(emp) }
+      try? await center.setBadgeCount(self.unread.count)
     }
   }
 
-  private func notify(_ id: String, _ emp: String, _ text: String) {
+  private func notify(_ id: String, _ emp: String, _ text: String, ring: Bool = true, at: Double = 0) {
     Trace.log("notify: \(emp)")
     unread.insert(emp)
     let c = content(emp, text)
     c.badge = NSNumber(value: unread.count)
+    c.userInfo["at"] = at
+    if !ring { c.sound = nil }
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
     if let photo = Self.photo(text) { Task { @MainActor in await self.picture(id, photo, c) } }
   }
@@ -406,7 +445,12 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
     if response.actionIdentifier.hasPrefix("call.") { return DispatchQueue.main.async { CallCard.shared.press(String(response.actionIdentifier.dropFirst(5)), done) } }
-    guard let emp = response.notification.request.content.userInfo["emp"] as? String else { return done() }
+    let info = response.notification.request.content.userInfo
+    guard let emp = info["emp"] as? String else { return done() }
+    if let words = info["words"] as? String {
+      if response.actionIdentifier == UNNotificationDefaultActionIdentifier { DispatchQueue.main.async { MainActor.assumeIsolated { Handoff.again(words) } } }
+      return done()
+    }
     if let r = response as? UNTextInputNotificationResponse {
       let text = r.userText
       return DispatchQueue.main.async { self.reply(emp, text, done) }
@@ -414,17 +458,18 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
     if response.actionIdentifier == UNNotificationDismissActionIdentifier { return done() }
     if let word = ["yes": "✅ موافق", "no": "❌ لا"][response.actionIdentifier] {
 
-      guard let ask = response.notification.request.content.userInfo["ask"] as? String else { return done() }
-      return DispatchQueue.main.async { self.remind(emp, "", at: 0); self.reply(emp, ask + word, done) }
+      guard let ask = info["ask"] as? String else { return done() }
+      return DispatchQueue.main.async { self.reply(emp, ask + word, card: true, done) }
     }
     DispatchQueue.main.async { self.open(response.actionIdentifier == "call" ? "call:\(emp)" : emp) }
     done()
   }
 
-  private func reply(_ emp: String, _ text: String, _ done: @escaping () -> Void) {
+  private func reply(_ emp: String, _ text: String, card: Bool = false, _ done: @escaping () -> Void) {
     let words = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(8000))
     guard !words.isEmpty else { return done() }
     let id = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+    let center = UNUserNotificationCenter.current()
     Task { @MainActor in
       var sent = false
 
@@ -442,11 +487,16 @@ final class MessageWatch: NSObject, UNUserNotificationCenterDelegate {
         }
       }
       Trace.log("reply from notification: \(sent)")
-      if sent { self.unread.remove(emp) } else {
+      if sent {
+        self.unread.remove(emp)
+        try? await center.setBadgeCount(self.unread.count)
+
+        if let r = await center.pendingNotificationRequests().first(where: { $0.identifier == "remind-\(emp)" }), card || r.content.categoryIdentifier != "card" { self.remind(emp, "", at: 0) }
+      } else {
         let c = UNMutableNotificationContent()
         c.title = "ردك ما وصل \(self.names[emp] ?? "")"
         c.body = words
-        c.userInfo = ["emp": emp]
+        c.userInfo = card ? ["emp": emp] : ["emp": emp, "words": words]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "unsent-\(id)", content: c, trigger: nil))
       }
       self.revive()

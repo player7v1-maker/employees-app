@@ -12,9 +12,9 @@ export function collect(works: Works = {}, rows: Sync['messages'], now = Date.no
   if (!mine.length) return works;
   const next = { ...works };
   for (const m of mine) {
-    let x: { e?: EmpId; id?: string; t?: string; q?: string };
+    let x: { e?: EmpId; id?: string; t?: string; q?: string } | null;
     try { x = JSON.parse(m.text); } catch { continue; }
-    if (!x.e || !x.id) continue;
+    if (!x?.e || !x.id) continue;
     const old = next[x.id] ?? { emp: x.e, at: m.at, steps: [] };
     const steps = x.t && old.steps.at(-1)?.t !== x.t ? [...old.steps, { t: x.t, at: m.at }].slice(-MOST) : old.steps;
     next[x.id] = { ...old, title: x.q || old.title, steps };

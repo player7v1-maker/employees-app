@@ -11,7 +11,7 @@ export function Control({ label, say, icon, on, disabled, onPress }: { label: st
     <Pressable accessibilityRole="button" accessibilityLabel={say} accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={() => { buzz(); onPress(); }}
       style={({ pressed }) => ({ flex: 1, height: 66, borderRadius: 33, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: on ? C.onInk : undefined, opacity: disabled ? 0.4 : pressed ? 0.6 : 1 })}>
       <Icon name={icon} size={23} color={on ? C.ink : C.onInk} />
-      <Text accessible={false} numberOfLines={1} style={{ color: on ? C.ink : C.onInk, fontSize: 12, lineHeight: 18 }}>{label}</Text>
+      <Text accessible={false} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ color: on ? C.ink : C.onInk, fontSize: 12, lineHeight: 18 }}>{label}</Text>
     </Pressable>
   );
 }

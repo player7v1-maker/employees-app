@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
@@ -11,10 +11,12 @@ import { buzz, RoundButton } from './tap';
 
 export function Remind({ e, at, bottom, onPick, onClose }: { e: Employee; at?: number; bottom: number; onPick: (at?: number) => void; onClose: () => void }) {
   const [mins, setMins] = useState(0);
-  useEffect(() => { if (mins) return; const t = setTimeout(onClose, 9000); return () => clearTimeout(t); }, [e, onClose, mins]);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => { if (mins) return; const t = setTimeout(() => close.current(), 9000); return () => clearTimeout(t); }, [e, mins]);
   if (!FILES) return null;
   return (
-    <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(180)} style={{ position: 'absolute', bottom, start: 12, end: 12, backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', paddingVertical: 12, gap: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.25)' }}>
+    <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOutDown.duration(180)} style={{ position: 'absolute', bottom, start: 14, end: 14, backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', paddingVertical: 12, gap: 10, boxShadow: '0 10px 30px rgba(0,0,0,0.25)' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 18, paddingEnd: 10 }}>
         <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: C.onInk, fontSize: 16, lineHeight: 26, fontWeight: '700', textAlign: 'right' }}>{at ? `بذكرك بطلب ${e.name} ${short(at)}` : `أذكرك بطلب ${e.name}؟`}</Text>
         <RoundButton label="اقفل التذكير" size={44} onPress={onClose}><Icon name="x" size={18} color={C.dim} /></RoundButton>

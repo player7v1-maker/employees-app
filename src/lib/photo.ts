@@ -1,5 +1,7 @@
-import { ActionSheetIOS, Alert, Linking } from 'react-native';
+import { ActionSheetIOS, Linking } from 'react-native';
 import native, { FILES, MORE } from '@modules/employee-call';
+
+import { Alert } from './alert';
 
 export type Photo = { id: string; uri: string; name?: string };
 
@@ -37,8 +39,10 @@ export async function pick(most = MOST): Promise<Photo[]> {
     }
     const r = await (where === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], quality: 1, ...(where === 'library' && most > 1 && { allowsMultipleSelection: true, orderedSelection: true, selectionLimit: most }) });
     if (r.canceled) return [];
-    const out: Photo[] = [];
-    for (const { uri } of r.assets.slice(0, most)) { const id = newId(); out.push({ id, uri: native ? await native.photo(uri, id) : uri }); }
+    const out: Photo[] = [], all = r.assets.slice(0, most);
+
+    for (const { uri } of all) { const id = newId(); try { out.push({ id, uri: native ? await native.photo(uri, id) : uri }); } catch {  } }
+    if (out.length < all.length) Alert.alert(out.length ? 'فيه صورة ما انضافت' : 'ما قدرت أفتح الصورة', 'جرب مرة ثانية.');
     return out;
   } catch {
     Alert.alert('ما قدرت أفتح الصورة', 'جرب مرة ثانية.');

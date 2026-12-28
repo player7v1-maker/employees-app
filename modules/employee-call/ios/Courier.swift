@@ -92,30 +92,58 @@ enum Album {
 @MainActor final class Dictation {
   static let shared = Dictation()
   var onLevel: ((Double) -> Void)?
-  private var recorder: AVAudioRecorder?, timer: Timer?
+
+  private static let longest: TimeInterval = 600
+  private var recorder: AVAudioRecorder?, timer: Timer?, paused = false
+  var on: Bool { recorder != nil }
+
+  private init() {
+
+    NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { n in
+      let ended = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.ended.rawValue
+      MainActor.assumeIsolated { if ended { Dictation.shared.goOn() } else { Dictation.shared.paused = Dictation.shared.on } }
+    }
+    NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Dictation.shared.goOn() } }
+  }
+
+  private func goOn() {
+    guard let r = recorder, paused, !r.isRecording, !CallEngine.shared.busy else { return }
+    try? AVAudioSession.sharedInstance().setActive(true)
+    paused = !r.record(forDuration: Self.longest)
+    Trace.log("dictation: resumed \(!paused)")
+  }
 
   func start() async throws {
     let allowed = await withCheckedContinuation { c in AVAudioSession.sharedInstance().requestRecordPermission { c.resume(returning: $0) } }
     guard allowed else { throw CallError.noMicrophone }
+    if let r = recorder, !r.isRecording, !paused { _ = stop(keep: false) }
     guard !CallEngine.shared.busy, recorder == nil else { throw CallError.busy }
     let s = AVAudioSession.sharedInstance()
-    try s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP, .defaultToSpeaker])
-    try s.setActive(true)
-    recorder = try open()
-    timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+    do {
+      try s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothHFP, .defaultToSpeaker])
+      try s.setActive(true)
+      recorder = try open()
+    } catch {
+      try? s.setActive(false, options: .notifyOthersOnDeactivation)
+      throw error
+    }
+    paused = false
+    let t = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
         guard let self, let r = self.recorder else { return }
         r.updateMeters()
         self.onLevel?(Double(min(1, pow(10, r.averagePower(forChannel: 0) / 20) * 6)))
       }
     }
+    timer = t
+    RunLoop.main.add(t, forMode: .common)
   }
 
   private func open() throws -> AVAudioRecorder {
     let u = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4a")
     let r = try AVAudioRecorder(url: u, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32_000])
     r.isMeteringEnabled = true
-    guard r.record(forDuration: 180) else { throw CallError.noAudio }
+    guard r.record(forDuration: Self.longest) else { try? FileManager.default.removeItem(at: u); throw CallError.noAudio }
     return r
   }
 
@@ -132,11 +160,12 @@ enum Album {
     timer?.invalidate()
     timer = nil
     guard let r = recorder else { return nil }
-    recorder = nil
+    (recorder, paused) = (nil, false)
     let long = r.currentTime > 0.4 || !r.isRecording
     r.stop()
     defer { try? FileManager.default.removeItem(at: r.url) }
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    if !CallEngine.shared.busy { MessageWatch.shared.callEnded() }
     return keep && long ? try? Data(contentsOf: r.url) : nil
   }
 }

@@ -1,6 +1,6 @@
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useDerivedValue, useFrameCallback, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { BARS } from '@/lib/call';
 import { C } from '@/lib/theme';
@@ -15,41 +15,43 @@ export const Wave = memo(function Wave({ wave, color, height = 30 }: { wave: Sha
 });
 
 const Curve = Animated.createAnimatedComponent(Path), Dot = Animated.createAnimatedComponent(Circle), Rest = Animated.createAnimatedComponent(Line);
-const N = 13, EACH = 3, STEP_MS = 70;
+const SPEED = 78, LONG = 62, SLOT = 0.05, STEP = LONG / 6;
 
 export const WaveLine = memo(function WaveLine({ wave, busy, lit, width, height }: { wave: SharedValue<number[]>; busy: boolean; lit: boolean; width: number; height: number }) {
-  const still = useReducedMotion();
-  const pts = useSharedValue<number[]>(Array(N).fill(0)), t = useSharedValue(1), sum = useSharedValue({ n: 0, peak: 0, up: 1 }), sweep = useSharedValue(0), calm = useSharedValue(busy ? 1 : 0);
-  useEffect(() => { calm.value = withTiming(busy ? 1 : 0, { duration: 260 }); }, [busy, calm]);
-  useEffect(() => { if (busy && !still) { sweep.value = 0; sweep.value = withRepeat(withTiming(1, { duration: 1500, easing: Easing.linear }), -1); } }, [busy, still, sweep]);
-  useAnimatedReaction(() => wave.value, (v, was) => {
-    if (v === was) return;
-    const x = Math.min(1, v[v.length - 1] ?? 0), s = sum.value, peak = Math.max(s.peak, x);
-    if (s.n + 1 < EACH) { sum.value = { ...s, n: s.n + 1, peak }; return; }
-    pts.value = [...pts.value.slice(1), peak * s.up];
-    sum.value = { n: 0, peak: 0, up: -s.up };
-    t.value = 0; t.value = withTiming(1, { duration: EACH * STEP_MS, easing: Easing.linear });
+  const still = useReducedMotion(), head = width * 0.8, mid = height / 2, keep = Math.ceil(head / SPEED / SLOT) + 3;
+  const tape = useSharedValue({ now: 0, at: 0, env: 0, past: Array<number>(keep).fill(0) });
+  useFrameCallback((f) => {
+    const s = tape.value, dt = Math.min(0.05, (f.timeSincePreviousFrame ?? 16) / 1000), v = wave.value;
+    const want = busy ? (still ? 0.1 : 0.3) : Math.min(1, v[v.length - 1] ?? 0), env = s.env + (want - s.env) * (1 - Math.exp(-dt / (want > s.env ? 0.12 : 0.3))), now = s.now + dt;
+    let { at, past } = s;
+    if (now - at >= SLOT) { at += SLOT; past = [...past.slice(1), env]; }
+    tape.value = { now, at, env, past };
   });
-  const head = width * 0.78, mid = height / 2, gap = head / (N - 2);
   const shape = useDerivedValue(() => {
-    const k = calm.value, at = (x: number, v: number) => mid - (v * (1 - k) * 0.44 + Math.sin(x * 0.042 - sweep.value * Math.PI * 2) * k * 0.13 * Math.min(1, x / 60)) * height;
-    const f = t.value, p = pts.value;
-    let d = '', px = 0, py = 0;
-    for (let j = 0; j < N - 1; j++) {
-      const x = head + (1 - f) * gap - (N - 1 - j) * gap, y = at(x, p[j]);
-      if (!j) d = `M${x.toFixed(1)} ${y.toFixed(1)}`; else { const m = ((px + x) / 2).toFixed(1); d += `C${m} ${py.toFixed(1)} ${m} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }
-      px = x; py = y;
+    const { now, at, env, past } = tape.value, n = past.length, r = now - at;
+    const y = (x: number) => {
+      const age = Math.max(0, head - x) / SPEED;
+      let amp = env;
+      if (age < r) amp = env + (past[n - 1] - env) * (age / r);
+      else { const b = (age - r) / SLOT, i = Math.min(n - 2, Math.floor(b)), k = Math.min(1, b - i); amp = past[n - 1 - i] + (past[n - 2 - i] - past[n - 1 - i]) * k; }
+      return mid - amp * height * 0.4 * Math.sin(((now - age) * SPEED * Math.PI * 2) / LONG);
+    };
+    const slope = (x: number) => (y(x) - y(x - 1.5)) / 1.5;
+    let x = head, d = `M${x.toFixed(1)} ${y(x).toFixed(2)}`, k = slope(x);
+    while (x > 0) {
+      const to = x - STEP, next = slope(to);
+      d += `C${(x - STEP / 3).toFixed(1)} ${(y(x) - (k * STEP) / 3).toFixed(2)} ${(to + STEP / 3).toFixed(1)} ${(y(to) + (next * STEP) / 3).toFixed(2)} ${to.toFixed(1)} ${y(to).toFixed(2)}`;
+      x = to; k = next;
     }
-    const e = f * f * (3 - 2 * f), y = at(head, p[N - 2] + (p[N - 1] - p[N - 2]) * e), m = ((px + head) / 2).toFixed(1);
-    return { d: `${d}C${m} ${py.toFixed(1)} ${m} ${y.toFixed(1)} ${head.toFixed(1)} ${y.toFixed(1)}`, y };
+    return { d, y: y(head) };
   }, [width, height]);
   const line = useAnimatedProps(() => ({ d: shape.value.d })), dot = useAnimatedProps(() => ({ cy: shape.value.y })), rest = useAnimatedProps(() => ({ y1: shape.value.y, y2: shape.value.y }));
   return (
     <Svg width={width} height={height} accessible={false}>
-      {[0.2, 0.5, 0.8].map((y) => <Line key={y} x1={0} x2={width} y1={height * y} y2={height * y} stroke={C.grid} strokeWidth={1} />)}
-      <Curve animatedProps={line} fill="none" stroke={C.onInk} strokeWidth={3} strokeLinecap="round" />
-      <Rest animatedProps={rest} x1={head} x2={width} stroke="#5A5A57" strokeWidth={3} strokeDasharray="1 9" strokeLinecap="round" />
-      <Dot animatedProps={dot} cx={head} r={8} fill={C.onInk} stroke={lit ? C.red : '#5A5A57'} strokeWidth={5} />
+      <Line x1={0} x2={width} y1={mid} y2={mid} stroke={C.grid} strokeWidth={1} />
+      <Curve animatedProps={line} fill="none" stroke={C.onInk} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      <Rest animatedProps={rest} x1={head} x2={width} stroke="#6B6A66" strokeWidth={2.5} strokeDasharray="1 8" strokeLinecap="round" />
+      <Dot animatedProps={dot} cx={head} r={6} fill={C.onInk} stroke={lit ? C.red : '#6B6A66'} strokeWidth={4} />
     </Svg>
   );
 });

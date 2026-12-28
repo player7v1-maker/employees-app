@@ -10,9 +10,11 @@ export function pieces(raw: string): Piece[] {
   for (const m of text.matchAll(PART)) {
     const [all, label, link, bare, strong, phone] = m;
     if (phone && /[\d+]/.test(text[m.index - 1] ?? '')) continue;
-    const url = bare?.replace(/[.:!?؟)\]]+$/, ''), used = url ?? all;
+    const url = bare?.replace(/[.,;:!?؟)\]*'’]+$/, ''), used = url ?? all;
     if (m.index > at) out.push({ text: text.slice(at, m.index) });
-    out.push(link ? { text: label, url: link } : url ? { text: site(url), url } : strong ? { text: strong, bold: true } : { text: phone, url: `tel:+966${phone.slice(-9)}` });
+
+    if (strong && /https?:|\d{9}/.test(strong)) out.push(...pieces(strong).map((p) => ({ ...p, bold: true })));
+    else out.push(link ? { text: label.replace(/\*\*/g, ''), url: link } : url ? { text: site(url), url } : strong ? { text: strong, bold: true } : { text: phone, url: `tel:+966${phone.slice(-9)}` });
     at = m.index + used.length;
   }
   if (at < text.length) out.push({ text: text.slice(at) });

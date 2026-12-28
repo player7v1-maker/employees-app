@@ -20,10 +20,10 @@ export function Row({ e, text, note, hot, done, drop, bell }: { e: Employee; tex
       <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}: ${text}، ${note}`} onPress={() => router.push(`/chat/${e.id}`)} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
         <Mark id={e.id} on={hot} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={done ? 2 : 1} style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: done ? '600' : '500', writingDirection: 'rtl', textAlign: 'right' }}>{one(text)}</Text>
-          <View style={{ flexDirection: 'row', gap: 6 }}><Text numberOfLines={1} style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{e.name}</Text>{(done || drop) && <Text numberOfLines={1} style={{ flexShrink: 1, color: C.sub, fontSize: 13, lineHeight: 21 }}>{`· ${note}`}</Text>}</View>
+          <Text numberOfLines={done || drop ? 2 : 1} style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: done ? '600' : '500', writingDirection: 'rtl', textAlign: 'right' }}>{one(text)}</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}><Text numberOfLines={1} style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{e.name}</Text>{(done || drop || hot) && <Text numberOfLines={1} style={{ flexShrink: 1, color: hot ? C.alert : C.sub, fontSize: 13, lineHeight: 21, fontWeight: hot ? '500' : '400' }}>{`· ${note}`}</Text>}</View>
         </View>
-        {!done && !drop && <Text style={{ color: hot ? C.alert : C.sub, fontSize: 13, lineHeight: 21, fontWeight: hot ? '500' : '400' }}>{note}</Text>}
+        {!done && !drop && !hot && <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{note}</Text>}
       </Pressable>
       {bell && <RoundButton label={`ذكرني بطلب ${e.name}`} onPress={bell}><Icon name="bell" size={21} color={C.text} /></RoundButton>}
       {drop && <RoundButton label={`شيل طلب ${e.name} من الرئيسية`} onPress={drop} style={{ marginEnd: -10 }}><Icon name="x" size={19} color={C.sub} /></RoundButton>}

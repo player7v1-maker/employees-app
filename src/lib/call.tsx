@@ -6,6 +6,7 @@ import native, { FULL, type CallEvent, type CallState } from '@modules/employee-
 import { ask2read, BASE, DEMO, getToken, untag, withFile, type Message } from './api';
 import { answer, script, type Step } from './demo-call';
 import { employee, type EmpId } from './employees';
+import { useStore } from './store';
 
 const IDLE: CallEvent = { state: 'idle', emp: '', startedAt: 0, muted: false, speaker: false, heard: '', saying: '', error: '' };
 
@@ -51,6 +52,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const starting = useRef<Promise<void> | null>(null);
   const who = useRef('');
   const same = useRef(false);
+  const order = useRef(0);
+  const owed = useRef('');
+  const { send } = useStore(), post = useRef(send);
+  useEffect(() => { post.current = send; }, [send]);
   const typed = useRef('');
 
   const quick = useRef<'' | 'shut' | 'open'>(''), quit = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -71,7 +76,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (quick.current) c = { ...c, muted: false };
     const p = last.current;
     last.current = c;
-    const said = untag(c.saying), mine = untag(c.heard);
+    const said = untag(c.saying), mine = untag(c.heard, true);
     if (p.state === 'idle' && c.state !== 'idle') { setLines([]); setDialing(''); who.current = c.emp; }
     if (p.state !== 'idle' && c.state === 'idle') starting.current = null;
     if (c.emp && c.emp !== p.emp) who.current = c.emp;
@@ -99,6 +104,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (c.state !== 'speaking') talk.value = withTiming(0, { duration: 120 });
     if (c.state !== p.state) { bars.current = FLAT; wave.value = FLAT; }
     if (c.state !== 'thinking' || c.saying) typed.current = '';
+    if (owed.current && (c.state === 'listening' || c.state === 'idle')) { const text = owed.current; owed.current = ''; const to = p.emp as EmpId; if (c.state === 'listening') setTimeout(() => native?.tell(text, null).catch(() => {}), 0); else if (employee(to)) setTimeout(() => post.current(to, text), 0); }
   }, [talk, wave, calm]);
 
   useEffect(() => {
@@ -141,18 +147,26 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
   const begin = useCallback(async (id: EmpId, read?: string) => {
     if (native && !fake()) {
-      if (read && !DEMO) await ask2read(id, read);
-      return native.start(id, employee(id)!.name, DEMO ? 'demo' : BASE, getToken());
+      const mine = order.current, off = () => mine !== order.current;
+      if (read && !DEMO) try { await ask2read(id, read); } catch (x) { if (off()) return; throw x; }
+      if (off()) return;
+      await native.start(id, employee(id)!.name, DEMO ? 'demo' : BASE, getToken()).catch((x) => { if (!off()) throw x; });
+      if (off() && !starting.current) native.end();
+      return;
     }
     if (!DEMO) throw new Error('المكالمات تشتغل على الآيفون بس.');
     apply({ ...IDLE, state: 'connecting', emp: id });
     play(script(read));
   }, [apply, play]);
-  const start = useCallback((id: EmpId, read?: string) => (starting.current ??= begin(id, read).catch((x) => { starting.current = null; throw x; })), [begin]);
+  const start = useCallback((id: EmpId, read?: string) => {
+    if (starting.current) return starting.current;
+    const p: Promise<void> = begin(id, read).catch((x) => { if (starting.current === p) starting.current = null; throw x; });
+    return (starting.current = p);
+  }, [begin]);
   useEffect(() => { hangUp.current = () => { if (fake()) apply(IDLE); else native!.end(); }; }, [apply]);
   const patch = useCallback((c: Partial<CallEvent>) => apply({ ...last.current, ...c }), [apply]);
   const act = useMemo(() => ({
-    end: () => { setDialing(''); hangUp.current(); },
+    end: () => { setDialing(''); if (last.current.state === 'idle') { order.current++; starting.current = null; } hangUp.current(); },
     mute: (on: boolean) => { if (fake()) patch({ muted: on, hearing: false }); else native!.setMuted(on); },
     speaker: () => { const on = !last.current.speaker; if (fake()) patch({ speaker: on }); else native!.setSpeaker(on); },
     sendNow: () => { if (!fake()) (FULL ? native!.sendNow() : nudge()); else if (last.current.hearing) jump('thinking'); },
@@ -165,7 +179,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
       else if (file?.name) {
         await native!.sendFile(BASE, getToken(), last.current.emp, file.id);
         await native!.tell(withFile(file, text), null);
-      } else native!.tell(all, file?.id ?? null).catch(() => {});
+      } else if (!file && /held|connecting/.test(last.current.state)) { owed.current = [owed.current, text].filter(Boolean).join('\n'); return; }
+      else native!.tell(all, file?.id ?? null).catch(() => {});
       if (!file) setTimeout(() => { if (last.current.state === 'thinking' && !last.current.saying) typed.current = all; }, 60);
     },
   }), [apply, patch, jump, play, nudge]);

@@ -20,6 +20,8 @@ struct Ear {
   private var loudRun = 0, quietRun = 0, loudFrames = 0
   private var rest = Data(), clip = Data()
 
+  private var joined = 0
+
   private var tape: [(pcm: Data, level: Float)] = []
   private var recent: [Float] = []
 
@@ -61,7 +63,7 @@ struct Ear {
     let loud = rms > max(gate * 0.6, peak * 0.08)
     if loud { loudFrames += 1 }
     quietRun = loud ? 0 : quietRun + 1
-    if holding { return clip.count > 32_000 * 180 ? finish() : nil }
+    if holding { return clip.count - joined > 32_000 * 180 ? finish() : nil }
 
     recent.append(rms)
     if recent.count > Self.frames(1500) { recent.removeFirst() }
@@ -73,8 +75,8 @@ struct Ear {
       reset()
       return .noise
     }
-    if manual { return clip.count > 32_000 * 180 ? finish() : nil }
-    return quietRun >= Self.frames(patient ? 750 : 400) || clip.count > 32_000 * 45 ? finish() : nil
+    if manual { return clip.count - joined > 32_000 * 180 ? finish() : nil }
+    return quietRun >= Self.frames(patient ? 750 : 400) || clip.count - joined > 32_000 * 45 ? finish() : nil
   }
 
   private mutating func begin(from: Int) {
@@ -94,6 +96,7 @@ struct Ear {
   mutating func join(_ before: Data) {
     guard talking else { return }
     clip = before + clip
+    joined += before.count
     patient = true
   }
 
@@ -115,6 +118,7 @@ struct Ear {
     (talking, holding, patient) = (false, false, false)
     (loudRun, quietRun, loudFrames, peak) = (0, 0, 0, 0)
     clip.removeAll()
+    joined = 0
     tape.removeAll()
     recent.removeAll()
   }

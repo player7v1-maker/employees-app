@@ -1,9 +1,10 @@
-import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/text';
 import { brief, DEMO } from '@/lib/api';
 import { C } from '@/lib/theme';
+import { tell } from '@/lib/together';
+import * as SecureStore from '@/lib/vault';
 import { clock } from '@/lib/time';
 import { Answer } from './ask';
 import { Icon } from './icon';
@@ -18,7 +19,7 @@ export function Brief() {
   useEffect(() => { if (!DEMO) SecureStore.getItemAsync('brief').then((s) => { if (s) { setOn(s); setAt(minutes(s)); } }).catch(() => {}); }, []);
   const save = async (v: string) => {
     setBusy(true); setError('');
-    try { await brief(v); if (!DEMO) await SecureStore.setItemAsync('brief', v); setOn(v); setOpen(false); }
+    try { await brief(v); if (!DEMO) { await SecureStore.setItemAsync('brief', v); tell('brief', v); } setOn(v); setOpen(false); }
     catch { setError('ما انحفظ. تأكد إن جهازك شغال، وجرب مرة ثانية.'); }
     setBusy(false);
   };
@@ -30,7 +31,7 @@ export function Brief() {
           <Text style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '500', textAlign: 'right' }}>موجز الصباح من وافي</Text>
           <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, textAlign: 'right' }}>{on ? `كل يوم ${say(on)}` : 'اختر وقته، ويوصلك كل يوم'}</Text>
         </View>
-        <Icon name="down" size={17} color={C.sub} />
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="down" size={17} color={C.sub} /></View>
       </Pressable>
       {open && (
         <View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 14 }}>

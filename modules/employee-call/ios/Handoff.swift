@@ -21,6 +21,13 @@ import UIKit
     if file != nil || !text.isEmpty { Cover.close(); onShare?() }
   }
 
+  static func again(_ words: String) {
+    drop()
+    text = words
+    Cover.close()
+    onShare?()
+  }
+
   private static func drop() {
     if let file { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
     (file, text) = (nil, "")

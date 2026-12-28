@@ -22,7 +22,7 @@ export function Steps({ jobs, wants, done, wide }: { jobs: Doing[]; wants?: stri
   const line = { flexDirection: 'row', alignItems: 'flex-start', gap: 10 } as const, sub = { flexShrink: 1, color: C.sub, fontSize: 13.5, lineHeight: 23, writingDirection: 'rtl', textAlign: 'right' } as const;
   const head = { flexShrink: 1, color: C.alert, fontSize: 14.5, lineHeight: 24, fontWeight: '600', writingDirection: 'rtl', textAlign: 'right' } as const;
   return (
-    <Animated.View entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ width: wide ? '100%' : '92%', gap: 5, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, paddingVertical: 12, marginTop: 10 }}>
+    <Animated.View entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ alignSelf: 'flex-end', width: wide ? '100%' : '86%', gap: 5, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, paddingVertical: 12, marginTop: 10 }}>
       {(() => {
         const rows = was.map((s, i) => <View key={`${s.at}${i}`} accessible accessibilityLabel={`سوى: ${s.t}`} style={line}><View style={{ height: 23, width: 12, justifyContent: 'center' }}><Icon name="check" size={14} color={C.sub} bold /></View><Text style={sub}>{s.t}</Text></View>);
 

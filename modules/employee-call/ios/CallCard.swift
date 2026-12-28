@@ -11,12 +11,14 @@ final class CallCard {
 
   private var line: Task<Void, Never>?
 
+  private var gone: Set<String> = []
+
   private static let built: Bool = {
     let all = Bundle.main.builtInPlugInsURL.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? []
     return all.contains { $0.hasSuffix(".appex") }
   }()
 
-  private var live: Activity<CallAttributes>? { Activity<CallAttributes>.activities.first { $0.activityState == .active || $0.activityState == .stale } }
+  private var up: [Activity<CallAttributes>] { Activity<CallAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale } }
 
   func launch() {
     if look == nil { close() }
@@ -36,7 +38,7 @@ final class CallCard {
 
   private func turned(away: Bool) {
     self.away = away
-    if look != nil { draw() } else if !away, Self.built, live != nil { close() }
+    if look != nil { draw() } else if !away, Self.built, !up.isEmpty { close() }
   }
 
   private func draw() {
@@ -44,7 +46,7 @@ final class CallCard {
     var shown = false
     if Self.built, #available(iOS 17.0, *) {
       let now = ActivityContent(state: CallAttributes.ContentState(emp: look.emp, name: look.name, since: look.since, muted: look.muted, held: look.held), staleDate: nil)
-      if let live {
+      if let live = up.first(where: { !gone.contains($0.id) }) {
         shown = true
         run { await live.update(now) }
       } else if !away {
@@ -58,13 +60,19 @@ final class CallCard {
   private func close() {
     hideNote()
     guard Self.built else { return }
-    run { for a in Activity<CallAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
+    drop()
 
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-      guard self.look == nil, self.live != nil else { return }
+      guard self.up.contains(where: { self.gone.contains($0.id) }) else { return }
       Trace.log("card: still there")
-      self.run { for a in Activity<CallAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
+      self.drop()
     }
+  }
+
+  private func drop() {
+    let old = look == nil ? Activity<CallAttributes>.activities : Activity<CallAttributes>.activities.filter { gone.contains($0.id) }
+    gone = Set(old.map(\.id))
+    run { for a in old { await a.end(nil, dismissalPolicy: .immediate) } }
   }
 
   private func run(_ work: @escaping () async -> Void) {

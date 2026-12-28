@@ -25,11 +25,14 @@ public class EmployeeCallModule: Module {
       DispatchQueue.main.async {
         Handoff.onShare = { [weak self] in self?.sendEvent("onShare", [:]) }
         MessageWatch.shared.onOpen = { [weak self] emp in self?.sendEvent("onOpen", ["emp": emp]) }
+        _ = Dictation.shared.stop(keep: false)
         Dictation.shared.onLevel = { [weak self] level in self?.sendEvent("onLevel", ["level": level]) }
       }
     }
 
     AsyncFunction("start") { (emp: String, name: String, base: String, token: String) in
+
+      guard await Lock.shared.opened() else { throw CallError.locked }
       try await CallEngine.shared.start(emp: emp, name: name, base: base, token: token)
     }
     Function("end") { CallEngine.shared.requestEnd() }

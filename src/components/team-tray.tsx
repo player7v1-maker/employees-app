@@ -8,7 +8,7 @@ import { Text } from './text';
 
 export function TeamTray({ now, onPick }: { now: string; onPick: (id: EmpId) => void }) {
   return (
-    <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(140)} style={{ marginHorizontal: 12, marginBottom: 12, backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' }}>
+    <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(140)} style={{ marginHorizontal: 14, marginBottom: 12, backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 14, gap: 10 }}>
         {EMPLOYEES.filter((e) => e.id !== now).map((e) => (
           <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={`حوّلني على ${e.name}`} onPress={() => { buzz(); onPick(e.id); }} style={({ pressed }) => ({ width: 66, alignItems: 'center', gap: 5, opacity: pressed ? 0.6 : 1 })}>

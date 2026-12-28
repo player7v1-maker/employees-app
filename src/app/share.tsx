@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mark } from '@/components/mark';
@@ -11,6 +11,7 @@ import { buzz, RoundButton } from '@/components/tap';
 import { EMPLOYEES, type Employee } from '@/lib/employees';
 import { flat } from '@/lib/rich';
 import { discard, give, shared } from '@/lib/share';
+import { useRoom } from '@/lib/desk';
 import { C } from '@/lib/theme';
 
 function Who({ e, width, onPress }: { e: Employee; width: number; onPress: () => void }) {
@@ -24,7 +25,7 @@ function Who({ e, width, onPress }: { e: Employee; width: number; onPress: () =>
 }
 
 export default function Share() {
-  const [what] = useState(shared), inset = useSafeAreaInsets(), { width } = useWindowDimensions();
+  const [what] = useState(shared), inset = useSafeAreaInsets(), { width } = useRoom();
   if (!what) return <Redirect href="/" />;
   const tile = Math.floor((Math.min(width, 520) - 40 - 12 * 2) / 3);
   const close = () => { discard(); return router.canGoBack() ? router.back() : router.replace('/'); };
@@ -37,7 +38,8 @@ export default function Share() {
       </View>
       <ScrollView bounces={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: inset.bottom + 20, gap: 24 }}>
         <View style={{ backgroundColor: C.card, borderRadius: 24, borderCurve: 'continuous', padding: 14, gap: 12, alignItems: 'flex-start' }}>
-          {what.file && (what.file.name ? <FileCard name={what.file.name} /> : <Image source={what.file.uri} contentFit="contain" contentPosition="right" style={{ width: '100%', height: 180, borderRadius: 14 }} />)}
+          {what.file && !what.more?.length && (what.file.name ? <FileCard name={what.file.name} /> : <Image source={what.file.uri} contentFit="contain" contentPosition="right" style={{ width: '100%', height: 180, borderRadius: 14 }} />)}
+          {!!what.more?.length && [what.file!, ...what.more].map((f) => (f.name ? <FileCard key={f.id} name={f.name} /> : <Image key={f.id} source={f.uri} contentFit="cover" style={{ width: 96, height: 96, borderRadius: 14 }} />))}
           {!!what.text && <Text numberOfLines={4} style={{ color: C.text, fontSize: 15, lineHeight: 26, writingDirection: 'rtl', textAlign: 'right' }}>{flat(what.text)}</Text>}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>{EMPLOYEES.map((e) => <Who key={e.id} e={e} width={tile} onPress={() => go(e)} />)}</View>

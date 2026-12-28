@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import type { Quote } from '@/lib/api';
+import { DESK } from '@/lib/desk';
 import { C } from '@/lib/theme';
 import { Icon } from './icon';
 import { buzz, RoundButton } from './tap';
@@ -11,7 +12,7 @@ export function QuoteLine({ q, who, onPress, drop }: { q: Quote; who: string; on
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
       <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`رد على ${who}: ${q.text}`} disabled={!onPress} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ flexShrink: 1, flexGrow: drop ? 1 : 0, borderStartWidth: 3, borderColor: C.red, paddingStart: 10, opacity: pressed ? 0.6 : 1 })}>
-        <Text numberOfLines={1} style={{ color: C.text, fontSize: 12.5, lineHeight: 20, fontWeight: '500', textAlign: 'right' }}>{who}</Text>
+        <Text numberOfLines={1} style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '500', textAlign: 'right' }}>{who}</Text>
         <Text numberOfLines={drop ? 1 : 2} style={{ color: C.sub, fontSize: 13, lineHeight: 21, writingDirection: 'rtl', textAlign: 'right' }}>{q.text}</Text>
       </Pressable>
       {drop && <RoundButton label="لا ترد عليها" onPress={drop}><Icon name="x" size={17} color={C.sub} /></RoundButton>}
@@ -21,7 +22,8 @@ export function QuoteLine({ q, who, onPress, drop }: { q: Quote; who: string; on
 
 const FAR = 56;
 
-export function Swipe({ onReply, children }: { onReply: () => void; children: ReactNode }) {
+export function Swipe(p: { onReply: () => void; children: ReactNode }) { return DESK ? <>{p.children}</> : <Pull {...p} />; }
+function Pull({ onReply, children }: { onReply: () => void; children: ReactNode }) {
   const x = useSharedValue(0), go = useRef(onReply), felt = useRef(false);
   go.current = onReply;
   const pan = useRef(PanResponder.create({

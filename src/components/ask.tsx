@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { NO, YES, type Go, type Message } from '@/lib/api';
 import { useCall } from '@/lib/call';
 import { employee, type EmpId, type Employee } from '@/lib/employees';
-import { decided, decision, drop, editing, isOff, letters, now, SEND, useLetters, type Letter } from '@/lib/letters';
+import { decided, decision, drop, editing, going, isOff, letters, now, SEND, useLetters, type Letter } from '@/lib/letters';
 import { openCard, useStore } from '@/lib/store';
+import { openLink } from '@/lib/desk';
 import { C } from '@/lib/theme';
 import { clock } from '@/lib/time';
 import { FULL } from '@modules/employee-call';
@@ -32,16 +33,16 @@ const Small = ({ label, say, onPress }: { label: string; say: string; onPress: (
 
 function Letters({ e, m, card: { what, note, all } }: { e: Employee; m: Message; card: NonNullable<ReturnType<typeof letters>> }) {
   const { send } = useStore(), tone = useTone(); useLetters();
-  const go = all.filter((l) => !isOff(e, l)), one = all.length === 1, reply = (text: string) => send(e.id, text, { ask: m.ask });
+  const go = going(e, all), one = all.length === 1, reply = (text: string) => send(e.id, text, { ask: m.ask });
   const edit = (l: Letter) => { editing.at = { e, m, l, all }; router.push('/edit'); };
   return (
     <View style={{ gap: 12 }}>
       <Text style={{ color: tone.text, fontSize: 19, lineHeight: 30, fontWeight: '700', writingDirection: 'rtl', textAlign: 'right' }}>{what}</Text>
       {!!note && <Words text={note} style={{ color: tone.sub, fontSize: 15, lineHeight: 22 }} />}
-      {all.map((l) => { const no = isOff(e, l), text = now(e, l); return (
+      {all.map((l) => { const no = !go.includes(l), text = now(e, l); return (
         <View key={l.n} style={{ backgroundColor: tone.box, borderRadius: 16, borderCurve: 'continuous', padding: 14, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text numberOfLines={1} style={{ flex: 1, color: no ? tone.sub : tone.text, fontSize: 15, fontWeight: '700', writingDirection: 'rtl' }}>{l.name}{no ? <Text style={{ fontWeight: '400' }}>، ما بينرسل</Text> : text !== l.text ? <Text style={{ color: C.dim, fontWeight: '400' }}>، عدلته</Text> : null}</Text>
+            <Text numberOfLines={2} style={{ flex: 1, color: no ? tone.sub : tone.text, fontSize: 15, lineHeight: 24, fontWeight: '700', writingDirection: 'rtl', textAlign: 'right' }}>{l.name}{no ? <Text style={{ fontWeight: '400' }}>، ما بينرسل</Text> : text !== l.text ? <Text style={{ color: C.dim, fontWeight: '400' }}>، عدلته</Text> : null}</Text>
             {!one && !no && <Small label="تعديل" say={`عدل رسالة ${l.name}`} onPress={() => edit(l)} />}
             {!one && <Small label={no ? 'رجّعه' : 'رفض'} say={no ? `رجع رسالة ${l.name}` : `ارفض رسالة ${l.name}`} onPress={() => drop(e, l, !no)} />}
           </View>
@@ -59,7 +60,7 @@ function Letters({ e, m, card: { what, note, all } }: { e: Employee; m: Message;
 
 export function Permit({ e, m }: { e: Employee; m: Message }) {
   const tone = useTone(), card = letters(m), lost = useStore().chats[e.id]?.some((x) => x.from === 'me' && x.ask === m.ask && x.status === 'failed');
-  return <View style={{ gap: 10 }}>{card ? <Letters e={e} m={m} card={card} /> : <Consent e={e} m={m} />}{lost && <Text accessibilityRole="alert" style={{ color: tone.alert, fontSize: 14 }}>جوابك ما وصل، اضغط مرة ثانية</Text>}</View>;
+  return <View style={{ gap: 10 }}>{card ? <Letters e={e} m={m} card={card} /> : <Consent e={e} m={m} />}{lost && <Text accessibilityRole="alert" style={{ color: tone.alert, fontSize: 14, lineHeight: 23 }}>جوابك ما وصل، اضغط مرة ثانية</Text>}</View>;
 }
 
 const parts = (text: string) => { const cut = text.indexOf('\n'); return { what: (cut < 0 ? text : text.slice(0, cut)).trim(), detail: cut < 0 ? '' : text.slice(cut).trim() }; };
@@ -71,7 +72,7 @@ function Details({ detail, peek }: { detail: string; peek?: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       {open ? <View style={{ backgroundColor: tone.box, borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' }}><ScrollView nestedScrollEnabled style={{ maxHeight: 280 }} indicatorStyle={tone.ink ? 'white' : 'black'} contentContainerStyle={{ padding: 14 }}>{words}</ScrollView></View> : peek && words}
-      {!(peek && detail.length < 60 && !detail.includes('\n')) && <Pressable accessibilityRole="button" accessibilityLabel={open ? 'اخف الكلام الكامل' : 'اعرض الكلام كامل'} hitSlop={12} onPress={() => { buzz(); setOpen(!open); }} style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Text style={{ color: tone.sub, fontSize: 15, fontWeight: '600', textDecorationLine: 'underline' }}>{open ? 'اخفه' : 'الكلام كامل'}</Text></Pressable>}
+      {!(peek && detail.length < 60 && !detail.includes('\n')) && <Pressable accessibilityRole="button" accessibilityLabel={open ? 'اخف الكلام الكامل' : 'اعرض الكلام كامل'} hitSlop={12} onPress={() => { buzz(); setOpen(!open); }} style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Text style={{ color: tone.sub, fontSize: 15, lineHeight: 24, fontWeight: '600', textDecorationLine: 'underline' }}>{open ? 'اخفه' : 'الكلام كامل'}</Text></Pressable>}
     </View>
   );
 }
@@ -147,7 +148,7 @@ export function Goes({ links }: { links: Go[] }) {
     if (to === 'files') router.push('/files');
     else if (to.startsWith('call:')) dial(to.slice(5) as EmpId);
     else if (employee(to)) router.push(`/chat/${to}` as '/chat/[id]');
-    else Linking.openURL(to).catch(() => {});
+    else openLink(to);
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

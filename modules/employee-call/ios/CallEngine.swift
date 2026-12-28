@@ -3,13 +3,14 @@ import Network
 import UIKit
 
 enum CallError: LocalizedError {
-  case noMicrophone, busy, badServer, noAudio
+  case noMicrophone, busy, badServer, noAudio, locked
   var errorDescription: String? {
     switch self {
     case .noMicrophone: return "اسمح للتطبيق يستخدم المايك من إعدادات الآيفون."
     case .busy: return "فيه مكالمة شغالة."
     case .badServer: return "العنوان غلط."
     case .noAudio: return "الصوت مشغول بمكالمة ثانية. خلصها واتصل من جديد."
+    case .locked: return "افتح القفل بوجهك، واتصل من جديد."
     }
   }
 }
@@ -71,9 +72,15 @@ final class CallEngine: NSObject {
 
   private var unsent: Data?
 
+  private var later: Data?
+
+  private var pauses = 0
+
   private var turn = 0
   private var turnID: String?
   private var turnTask: Task<Void, Never>?
+
+  private var posting: Task<String, Error>?
   private var turnDone = true
 
   private var line: [AVAudioPCMBuffer] = []
@@ -155,7 +162,8 @@ final class CallEngine: NSObject {
       self.queue.asyncAfter(deadline: .now() + 0.15) {
         guard self.callID != nil, mine == self.turn else { return }
         self.deaf = Date().addingTimeInterval(0.35)
-        if let speech = self.ear.cut() { self.ask(speech, now: true) } else if let again = self.unsent { self.ask(nil, body: again) } else { self.set() }
+
+        if let again = self.unsent, !self.ear.talking { self.ear.reset(); self.ask(nil, body: again) } else if let speech = self.ear.cut() { self.ask(speech, now: true) } else { self.set() }
       }
     }
   }
@@ -165,7 +173,8 @@ final class CallEngine: NSObject {
     queue.async {
       guard self.callID != nil, !self.held, self.state != "connecting" else { return }
       if self.muted { self.mute(false) }
-      let before = self.state == "thinking" ? self.unanswered : nil
+      self.deaf = .distantPast
+      let before = self.state == "thinking" || self.unsent != nil ? self.unanswered : nil
       if self.state != "listening" { self.cancelTurn(tellServer: true) }
       self.ear.hold()
       if let before { self.ear.join(before) }
@@ -185,10 +194,22 @@ final class CallEngine: NSObject {
 
   func tell(_ body: Data) {
     queue.async {
-      guard self.callID != nil, !self.held, self.state != "connecting" else { return }
+      guard self.callID != nil else { return }
+      if self.held || self.state == "connecting" {
+        let text = Data("TEXT\n".utf8)
+        if let l = self.later, l.starts(with: text), body.starts(with: text) { self.later = l + Data("\n".utf8) + body.dropFirst(text.count) } else { self.later = body }
+        return
+      }
       self.ear.reset()
       self.ask(nil, body: body)
     }
+  }
+
+  private func catchUp() -> Bool {
+    guard let body = later else { return false }
+    later = nil
+    ask(nil, body: body)
+    return true
   }
 
   func snapshot() -> [String: Any] { queue.sync { body() } }
@@ -210,13 +231,14 @@ final class CallEngine: NSObject {
 
   private func mute(_ on: Bool, pods: Bool = false) {
     guard callID != nil, on != muted else { return }
-    muted = on
-    if !pods, #available(iOS 17.0, *), AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: { $0.portType == .bluetoothHFP }) {
+    (muted, still) = (on, 0)
+
+    if !pods, #available(iOS 17.0, *), AVAudioApplication.shared.isInputMuted != on, !on || AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: { $0.portType == .bluetoothHFP }) {
       try? AVAudioApplication.shared.setInputMuted(on)
     }
     cue(on ? [523, 392] : [392, 523])
 
-    if on, !ear.manual, ear.talking, let speech = ear.cut(), speech.count > 32_000 { return ask(speech) }
+    if on, !ear.manual, ear.talking, let speech = ear.cut(), speech.count > 22_400 { return ask(speech) }
     if on, !ear.manual { ear.reset() }
     set()
   }
@@ -257,7 +279,8 @@ final class CallEngine: NSObject {
     logLeg()
     cancelTurn(tellServer: true, ended: true)
     callID = nil
-    (startedAt, legAt, doing, unanswered, unsent, state) = (0, 0, "", nil, nil, "idle")
+    (startedAt, legAt, doing, unanswered, unsent, later, state) = (0, 0, "", nil, nil, nil, "idle")
+    if #available(iOS 17.0, *), AVAudioApplication.shared.isInputMuted { try? AVAudioApplication.shared.setInputMuted(false) }
     ear.reset()
     onChange?(body())
     stopAudio()
@@ -275,7 +298,7 @@ final class CallEngine: NSObject {
     }
   }
 
-  @objc private func wentAway() { queue.async { self.front = false } }
+  @objc private func wentAway() { queue.async { (self.front, self.still) = (false, 0) } }
 
   @objc private func cameBack() {
     queue.async {
@@ -300,8 +323,9 @@ final class CallEngine: NSObject {
     stopAudio()
     ear.reset()
     set("held")
-    let mine = callID
-    queue.asyncAfter(deadline: .now() + 20 * 60) { if mine == self.callID, self.held { self.finish() } }
+    pauses += 1
+    let (mine, this) = (callID, pauses)
+    queue.asyncAfter(deadline: .now() + 20 * 60) { if mine == self.callID, this == self.pauses, self.held { self.finish() } }
   }
 
   private func resume(_ again: Int = 0) {
@@ -311,7 +335,7 @@ final class CallEngine: NSObject {
       Trace.log("call: resumed")
       if startedAt == 0 { return ask(nil) }
       set("listening")
-      return cue([392, 523])
+      return catchUp() ? () : cue([392, 523])
     }
     held = true
     let mine = callID
@@ -323,7 +347,10 @@ final class CallEngine: NSObject {
       guard self.callID != nil, !self.held else { return }
       Trace.log("audio: iOS reset")
       self.built = false
-      if !self.openSession() { self.pause() }
+      if !self.openSession() {
+        self.pause()
+        self.queue.asyncAfter(deadline: .now() + 1) { self.resume() }
+      }
     }
   }
 
@@ -416,7 +443,7 @@ final class CallEngine: NSObject {
     }
 
     line.forEach(schedule)
-    if !line.isEmpty { set("speaking") } else if state == "connecting", turnDone { set("listening") }
+    if !line.isEmpty { set("speaking") } else if state == "connecting", turnDone, !catchUp() { set("listening") }
   }
 
   private func stopAudio() {
@@ -503,6 +530,14 @@ final class CallEngine: NSObject {
 
   private func cancelTurn(tellServer: Bool, ended: Bool = false) {
     turn += 1
+
+    if ended, turnID == nil, !turnDone, let posting {
+      Task { [weak self, http] in
+        guard let id = try? await posting.value, let self, let r = self.queue.sync(execute: { self.request("api/stop", ["id": id, "ended": "1"], method: "POST") }) else { return }
+        _ = try? await http.data(for: r)
+      }
+    } else { posting?.cancel() }
+    posting = nil
     turnTask?.cancel()
     turnTask = nil
     line.removeAll()
@@ -526,7 +561,7 @@ final class CallEngine: NSObject {
 
   private func ask(_ speech: Data?, now: Bool = false, body: Data? = nil) {
     cancelTurn(tellServer: true)
-    let mine = turn, hello = speech == nil && body == nil
+    let mine = turn, hello = speech == nil && body == nil, speech = speech ?? (body != nil && body == unsent ? unanswered : nil)
     turnDone = false
     (heard, saying, failure, doing, unanswered, unsent, still) = ("", "", "", "", speech, nil, 0)
     set(hello ? "connecting" : "thinking")
@@ -537,7 +572,11 @@ final class CallEngine: NSObject {
     let words = body ?? (now ? Data("NOW\n".utf8) : Data()) + (speech.flatMap(small) ?? Self.wav(speech ?? Data()))
     r.httpBody = words
     r.timeoutInterval = 15
-    let post = r
+    let post = r, sending = Task { [weak self] () async throws -> String in
+      guard let self else { throw CancellationError() }
+      return try await self.send(post)
+    }
+    if !hello { posting = sending }
 
     queue.asyncAfter(deadline: .now() + 5) {
       guard mine == self.turn, self.callID != nil, self.turnID == nil, !self.turnDone else { return }
@@ -547,7 +586,7 @@ final class CallEngine: NSObject {
     turnTask = Task { [weak self] in
       guard let self else { return }
       do {
-        let id = try await self.send(post)
+        let id = try await withTaskCancellationHandler { try await sending.value } onCancel: { if hello { sending.cancel() } }
         let ok: Bool = self.queue.sync {
           guard mine == self.turn else { return false }
           self.turnID = id
@@ -664,7 +703,7 @@ final class CallEngine: NSObject {
 
   private func settle() {
     guard line.isEmpty, !held else { return }
-    if turnDone { turnID = nil; doing = ""; if ear.talking { return }; return set("listening") }
+    if turnDone { turnID = nil; doing = ""; if ear.talking || catchUp() { return }; return set("listening") }
 
     let mine = turn
     queue.asyncAfter(deadline: .now() + 0.6) {

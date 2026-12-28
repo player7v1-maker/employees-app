@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
-import { Linking, View, type StyleProp, type TextStyle } from 'react-native';
+import { View, type StyleProp, type TextStyle } from 'react-native';
 import { Text, TextInput } from '@/components/text';
 import { FILES } from '@modules/employee-call';
+import { openLink } from '@/lib/desk';
 import { C } from '@/lib/theme';
 import { pieces, tidy, type Piece } from '@/lib/rich';
 
@@ -26,7 +27,7 @@ export function Words({ text, style }: { text: string; style: StyleProp<TextStyl
   return <Block text={parts[0] ?? ''} style={style} />;
 }
 function Block({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
-  const show = (list: Piece[]) => list.map((p, i) => p.url ? <Text key={i} accessibilityRole="link" onPress={() => { Linking.openURL(p.url!).catch(() => {}); }} style={{ fontWeight: '500', textDecorationLine: 'underline' }}>{p.text}</Text> : p.bold ? <Text key={i} style={{ fontWeight: '700' }}>{p.text}</Text> : <Fragment key={i}>{p.text}</Fragment>);
+  const show = (list: Piece[]) => list.map((p, i) => p.url ? <Text key={i} accessibilityRole="link" onPress={() => { openLink(p.url!); }} style={{ fontWeight: '500', textDecorationLine: 'underline' }}>{p.text}</Text> : p.bold ? <Text key={i} style={{ fontWeight: '700' }}>{p.text}</Text> : <Fragment key={i}>{p.text}</Fragment>);
   const all = pieces(text);
   if (!PICK) return <Text selectable style={[style, { writingDirection: 'rtl', textAlign: 'right' }]}>{show(all)}</Text>;
   return (

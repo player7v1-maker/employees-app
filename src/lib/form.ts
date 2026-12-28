@@ -18,5 +18,5 @@ export function form(line: string): Form | undefined {
 export const ready = (f: Form, x: Fill) => f.rows.flatMap((_, i) => (x.text[i]?.trim() && !x.sent.includes(i) ? [i] : []));
 export const answer = (f: Form, x: Fill, list: number[]) => `${f.title}:\n${list.map((i) => `• ${f.rows[i].top}: ${x.text[i].replace(/\s+/g, ' ').trim()}${f.rows[i].code ? ` #${f.rows[i].code}` : ''}`).join('\n')}`;
 
-export const bare = (text: string) => text.replace(/ #[a-z0-9]{4}(?=\n|$)/g, '');
+export const bare = (text: string) => text.replace(/^(• [^\n]*: [^\n]*?) #[a-z0-9]{4}$/gm, '$1');
 export const spellForm = (f: Form) => `${f.title}، قائمة تعبيها، فيها ${f.rows.length}`;

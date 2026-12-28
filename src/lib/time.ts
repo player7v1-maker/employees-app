@@ -18,7 +18,7 @@ export function later(now = Date.now()) {
   return [{ label: 'بعد ربع ساعة', at: now / 1000 + 900 }, { label: 'بعد ساعة', at: now / 1000 + 3600 }, { label: 'بعد 3 ساعات', at: now / 1000 + 10800 }, ...(h >= 4 && h < 20 ? [{ label: 'الليلة', at: set(21) }] : []), { label: 'بكرة الصبح', at: set(10, h < 4 ? 0 : 1) }];
 }
 
-export const stepUp = (m: number) => (m < 120 ? m + 15 : m < 720 ? m + 30 : m + 60);
+export const stepUp = (m: number) => (m < 15 ? 15 : m < 120 ? m + 15 : m < 720 ? m + 30 : m + 60);
 export const stepDown = (m: number) => Math.max(5, m <= 120 ? m - 15 : m <= 720 ? m - 30 : m - 60);
 
 const count = (n: number, one: string, two: string, many: string) => (n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${many}` : `${n} ${one}`);

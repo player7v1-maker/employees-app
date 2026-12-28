@@ -9,12 +9,28 @@ import UIKit
   private var cover: UIWindow?, left: Date?, away = true, asking = false
 
   private(set) var shut = Lock.on
+  private var waiting: [CheckedContinuation<Bool, Never>] = []
 
   func watch() {
     let n = NotificationCenter.default
     n.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Lock.shared.hide() } }
     n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Lock.shared.leave() } }
     n.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Lock.shared.back() } }
+
+    DispatchQueue.main.async { if Lock.on, UIApplication.shared.applicationState == .background { self.show() } }
+  }
+
+  func opened() async -> Bool {
+    guard Lock.on, shut || late else { return true }
+    return await withCheckedContinuation { waiting.append($0) }
+  }
+
+  private var late: Bool { left.map { Date().timeIntervalSince($0) > Lock.grace } ?? false }
+
+  private func tell(_ ok: Bool) {
+    let all = waiting
+    waiting = []
+    all.forEach { $0.resume(returning: ok) }
   }
 
   private func hide() { if Lock.on, !asking { show() } }
@@ -23,31 +39,33 @@ import UIKit
     guard Lock.on else { return }
     away = true
     if !shut { left = Date() }
+    show()
+    tell(false)
   }
 
   private func back() {
     guard Lock.on else { return drop() }
     if away {
       away = false
-      if let left, Date().timeIntervalSince(left) > Lock.grace { shut = true }
+      if left == nil || late { shut = true }
       left = nil
       if shut { show(); open() }
     }
-    if !shut { drop() }
+    if !shut { drop(); tell(true) }
   }
 
   func set(_ on: Bool) async throws -> Bool {
     guard on != Lock.on else { return on }
     guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { throw Courier.Failed(errorDescription: "حط رمز لجوالك من الإعدادات أول.") }
-    if await ask(on ? "شغّل قفل الموظفين" : "وقّف قفل الموظفين") { UserDefaults.standard.set(on, forKey: "lock"); shut = false }
+    if await ask(on ? "شغّل قفل الموظفين" : "وقّف قفل الموظفين") { UserDefaults.standard.set(on, forKey: "lock"); (shut, away, left) = (false, false, nil) }
     return Lock.on
   }
 
   @objc private func open() {
     Task {
 
-      if !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) { UserDefaults.standard.set(false, forKey: "lock"); shut = false; return drop() }
-      if await ask("افتح محادثات الموظفين") { shut = false; drop() }
+      if !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) { UserDefaults.standard.set(false, forKey: "lock"); shut = false; drop(); return tell(true) }
+      if await ask("افتح محادثات الموظفين") { shut = false; drop(); tell(true) }
     }
   }
 

@@ -50,7 +50,13 @@ enum Files {
     defer { try? h.close() }
     var at = 0, total = 1
     while at < total {
-      let parts = try await Courier.turn(base: base, token: token, emp: "album", body: Data("GIVE\n\(id) \(at)".utf8)).split(separator: " ", maxSplits: 1)
+      var got = ""
+
+      for go in 0..<3 where got.isEmpty {
+        do { got = try await Courier.turn(base: base, token: token, emp: "album", body: Data("GIVE\n\(id) \(at)".utf8)) } catch let x { if at == 0 || go == 2 { throw x } }
+        if got.isEmpty { try await Task.sleep(nanoseconds: 1_500_000_000) }
+      }
+      let parts = got.split(separator: " ", maxSplits: 1)
       guard parts.count == 2, let n = Int(parts[0]), n <= most, let d = Data(base64Encoded: String(parts[1])), !d.isEmpty else { throw lost }
       try h.write(contentsOf: d)
       (at, total) = (at + d.count, n)

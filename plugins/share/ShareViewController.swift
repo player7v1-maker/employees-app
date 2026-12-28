@@ -34,12 +34,9 @@ import UniformTypeIdentifiers
       for p in all {
         switch Kind(p) {
         case .image where item.isEmpty:
-          item[Kind.image.rawValue] = try await Self.file(p, UTType.image.identifier) { u in try Self.small(u) }
-        case .file where item.isEmpty:
-          let name = p.suggestedName
-          let (d, real) = try await Self.file(p, UTType.data.identifier) { u in (try Self.whole(u), u.lastPathComponent) }
-          item[Kind.file.rawValue] = d
-          item["__ID__.name"] = Data((real.contains(".") ? real : name ?? real).utf8)
+
+          if let d = try? await Self.file(p, UTType.image.identifier, { u in try Self.small(u) }) { item[Kind.image.rawValue] = d } else { try await attach(p, UTType.image.identifier, &item) }
+        case .file where item.isEmpty: try await attach(p, UTType.data.identifier, &item)
         case .link, .text:
           let s = try await Self.words(p)
           if !s.isEmpty, !text.contains(s) { text += (text.isEmpty ? "" : "\n") + s }
@@ -55,6 +52,13 @@ import UniformTypeIdentifiers
     if !opened { words.text = "افتح تطبيق الموظفين الحين، وبتلقاها جاهزة فيه." }
     for _ in 0..<(opened ? 40 : 120) where board.numberOfItems > 0 { try? await Task.sleep(nanoseconds: 250_000_000) }
     extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
+  }
+
+  @MainActor private func attach(_ p: NSItemProvider, _ type: String, _ item: inout [String: Any]) async throws {
+    let name = p.suggestedName
+    let (d, real) = try await Self.file(p, type) { u in (try Self.whole(u), u.lastPathComponent) }
+    item[Kind.file.rawValue] = d
+    item["__ID__.name"] = Data((real.contains(".") ? real : name ?? real).utf8)
   }
 
   private func leave(_ why: String, after seconds: UInt64) async {

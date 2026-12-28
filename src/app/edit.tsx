@@ -24,7 +24,7 @@ export default function Edit() {
         </View>
         <TextInput autoFocus multiline accessibilityLabel={`نص رسالة ${l.name}`} value={text} maxLength={LIMIT} onChangeText={(x) => { setText(x); write(e, l, x); }} selectionColor={C.red}
           style={{ flex: 1, backgroundColor: C.card, borderRadius: 22, padding: 16, color: C.text, fontSize: 16.5, lineHeight: 30, textAlign: 'right', textAlignVertical: 'top', writingDirection: 'rtl' }} />
-        <Pressable accessibilityRole="button" accessibilityLabel={one ? `أرسل النص المعدل ل${l.name}` : 'تم التعديل'} accessibilityState={{ disabled: empty }} onPress={done} style={({ pressed }) => ({ minHeight: 54, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: C.red, opacity: empty ? 0.4 : pressed ? 0.7 : 1 })}><Text style={{ color: C.onRed, fontSize: 16, lineHeight: 26, fontWeight: '700' }}>{one ? 'إرسال' : 'تم'}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={one ? `أرسل النص المعدل ل${l.name}` : 'تم التعديل'} accessibilityState={{ disabled: empty }} onPress={done} style={({ pressed }) => ({ minHeight: 54, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: empty ? C.line : C.red, opacity: pressed && !empty ? 0.7 : 1 })}><Text style={{ color: empty ? C.soft : C.onRed, fontSize: 16, lineHeight: 26, fontWeight: '700' }}>{one ? 'إرسال' : 'تم'}</Text></Pressable>
       </View>
     </KeyboardAvoidingView>
   );
