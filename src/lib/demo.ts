@@ -3,6 +3,8 @@ import type { EmpId } from './employees';
 import { chart } from './chart';
 import { form } from './form';
 import { MARK } from './letters';
+import * as plan from './plan';
+import * as shop from './shop';
 import type { Works } from './steps';
 import type { Jobs } from './work';
 
@@ -12,9 +14,32 @@ export const demoWorks = (): Works => {
   return {
     demo: { emp: 'khazen', at: now - 480, title: 'جرد المنتجات اللي بتخلص هالأسبوع', steps: ['أسحب المخزون من المتجر', 'أحسب سرعة البيع لكل منتج', 'أقارن الباقي بطلبات آخر أسبوعين', 'أرتب المنتجات اللي بتخلص قبل الخميس'].map((t, i) => ({ t, at: now - 470 + i * 110 })) },
     db: { emp: 'taqni', at: now - 27_000, title: 'تحديث التطبيق', steps: ['أجهز التحديث', 'أفحص كل الشاشات'].map((t, i) => ({ t, at: now - 27_000 + i * 60 })) },
-    demo2: { emp: 'khazen', at: now - 60, title: 'كم وصل من طلب المكعب الجديد', steps: [] },
+    demo2: { emp: 'khazen', at: now - 60, title: 'كم وصل من طلب المكعب الجديد', by: 'basir', steps: [] },
   };
 };
+export function demoPlan() {
+  plan.alone(); const k = plan.today(), day = (n: number) => plan.plus(k, n);
+  plan.put(...([['متابعة مصنع العلبة', -2], ['أراجع أسعار الشحن', 0], ['أكلم فيصل عن العينات', 0, 990], ['أصور المنتج الجديد', 1, 600], ['اجتماع الفريق', 2, 960], ['أطلب الكراتين', 3, undefined, 7], ['أدفع إيجار المستودع', 5], ['أفكار لعروض رمضان']] as [string, number?, number?, number?][]).map(([t, d, h, r], i) => ({ id: `demo${i}`, t, d: d == null ? undefined : day(d), h, r })));
+}
+
+export function demoShop() {
+  const k = plan.today(), day = (n: number) => plan.plus(k, n), a = `${k.slice(0, 8)}01`, d = plan.gap(a, k) + 1, end = plan.gap(a, plan.plus(`${plan.plus(a, 32).slice(0, 8)}01`, -1)) + 1, z = plan.gap(`${plan.plus(a, -1).slice(0, 8)}01`, a);
+  const wave = (i: number) => Math.round(900 + 420 * Math.sin(i * 0.9) + 260 * Math.cos(i * 2.1)), run = (n: number, f: (i: number) => number) => { let s = 0; return Array.from({ length: n }, (_, i) => (s += f(i))); };
+  const days = Array.from({ length: 14 }, (_, i): [string, number, number, number] => [day(i - 13), wave(i), Math.round(wave(i) / 190), Math.round(wave(i) * 0.31 - 120)]), last = days[13], now = run(d, (i) => Math.round(wave(i) * 0.28 - 60));
+  const line = Array.from({ length: 36 }, (_, i): [string, number] => [day(i), 14_000 + i * 160 - (i > 6 ? 2_600 : 0) - (i > 20 ? 4_800 : 0)]);
+  shop.show({
+    v: 1, at: Date.now() / 1000 - 90, built: '', labels: 3,
+    first: [{ k: 'gap', t: 'المكعب الجديد يخلص بعد 5 أيام، ودفعته الجاية بعد 12 يوم', emp: 'khazen', ask: 'وش نسوي عشان المكعب ما ينقطع؟' }, { k: 'buy', t: 'الكراتين تكفي 9 أيام، وقت طلبها الحين', emp: 'khazen', plan: 'أطلب كراتين (300 حبة)', d: k }, { k: 'late', t: 'دفعتين فات موعدها وما بانت في البنك، بـ1,150 ريال', emp: 'basir', plan: 'أراجع الدفعات المتأخرة', d: k }, { k: 'labels', t: '3 بوالص تنتظر الطباعة', emp: 'tabea', ask: 'وش البوالص اللي تنتظر الطباعة؟' }],
+    day: { d: k, live: true, sales: last[1], orders: last[2], net: last[3], was: { sales: Math.round(last[1] * 0.8), orders: 4 }, days },
+    month: { a, net: now.at(-1)!, sales: d * 900, orders: d * 5, now, was: run(z, (i) => Math.round(wave(i + 3) * 0.2 - 40)), expect: now.at(-1)! + (end - d) * 190 },
+    money: { bal: 15_400, d: day(-3), late: [{ t: 'فاتورة الشحن', d: day(-6), a: 900 }, { t: 'اشتراك', d: day(-4), a: 250 }], next: [{ t: 'اشتراك التصميم', d: day(3), a: 95 }, { t: 'إيجار المستودع', d: day(7), a: 2_600 }, { t: 'راتب', d: day(14), a: 700 }, { t: 'فاتورة الشحن', d: day(21), a: 4_800 }], line, low: line[7] },
+    ads: { from: day(-7), to: day(-1), rows: [{ t: 'فيديو المكعب، شراء', p: 'ميتا', spend: 540, orders: 14, back: 5.4, need: 2.1, after: 910, v: 'good' }, { t: 'مقطع التجربة', p: 'تيك توك', spend: 220, orders: 4, back: 2.2, need: 1.9, after: 60, v: 'even' }, { t: 'إعلان قديم', p: 'سناب شات', spend: 130, orders: 0, back: 0, need: 1.9, after: -130, v: 'bad' }] },
+    hours: { n: 310, grid: Array.from({ length: 7 }, (_, i) => [5, 2, 2, 6, 5, 7, 9, 12].map((x, j) => Math.max(0, x + ((i * 5 + j * 3) % 5) - 2))) },
+    goods: { rows: [{ t: 'المكعب الجديد', units: 140, sales: 21_000, net: 6_400, each: 46 }, { t: 'الدوار الصغير', units: 96, sales: 4_900, net: 1_300, each: 14 }, { t: 'علبة الهدايا', units: 22, sales: 1_700, net: 420, each: 19 }] },
+    stock: [{ c: 'a', t: 'المكعب الجديد', have: 28, rate: 5.4, days: 5, out: day(5), by: day(-9), qty: 400, s: 'gap' }, { c: 'b', t: 'كراتين', have: 60, rate: 6.6, days: 9, out: day(9), by: day(-1), qty: 300, s: 'now' }, { c: 'c', t: 'الدوار الصغير', have: 120, rate: 3.9, days: 31, out: day(31), by: day(17), qty: 150, s: 'ok' }, { c: 'd', t: 'علبة الهدايا', have: 90, rate: 1.2, days: 75, out: day(75), by: day(50), qty: 60, s: 'ok' }],
+    coming: [{ t: 'المكعب الجديد', qty: 120, from: day(-6), to: day(12), by: 'جوي', who: 'المصنع', late: false }],
+  });
+}
 
 export function demo(): Partial<Record<EmpId, Message[]>> {
   const now = Date.now() / 1000;
@@ -44,7 +69,7 @@ export function demo(): Partial<Record<EmpId, Message[]>> {
     rased: [m(60 * 5, 'emp', 'كل الأنظمة شغالة، ما فيه أعطال.')],
     tabea: [m(60 * 26, 'me', 'خلها بعدين')],
     basir: [m(60 * 30, 'me', 'حلل لي أرقام أمس'), m(27, 'me', 'كيف مبيعات الأسبوع؟'), m(26, 'emp', 'زادت **12%** عن الأسبوع اللي قبله، بس الخميس نزل.', { charts: ['📈 مبيعات الأسبوع = 12,480 ريال | أحد 1840 | اثنين 1980 | ثلاثاء 1690 | أربعاء 2210 | خميس 1120! | جمعة 1560 | سبت 2080', '📊 الباقي من المخزون | المكعب الأسود 21/120! | المجهر 64/80 | ميزمودروب 45/100', '🔢 أمس | الطلبات 34 | الصرف 610 ريال | العائد 3.4'].map((x) => chart(x)!) }), m(25, 'emp', 'السبب: إعلان المكعب وقف الخميس، ورجّعته اليوم.'),
-      m(6, 'emp', 'اكتب قدام كل دفعة وش هي، والمكتوب صح اضغط «صح».', { id: 'dform', form: form('📝 دفعات البنك من 1 ديسمبر | 1,500 ريال، 14 ديسمبر = حوالة لمؤسسة النور #a3f2 | 320.50 ريال، 13 ديسمبر #b1c4 | 2,000 ريال، 12 ديسمبر = مشتريات مخزون #c9d1 | وصلك 750 ريال، 11 ديسمبر = تحصيلات عملاء #d2e5 | 96 ريال، 10 ديسمبر #e7f8 | 410 ريال، 9 ديسمبر = شحن #f4a6 | 1,200 ريال، 8 ديسمبر #g5b7 | 60 ريال، 7 ديسمبر #h6c8') })],
+      m(6, 'emp', 'اكتب قدام كل دفعة وش هي، والمكتوب صح اضغط «صح».', { id: 'dform', form: form('📝 دفعات البنك من 1 ديسمبر | 1,500 ريال، 14 ديسمبر = حوالة لمؤسسة النور #a3f2 | 320.50 ريال، 13 ديسمبر #b1c4 | 2,000 ريال، 12 ديسمبر = مشتريات مخزون #c9d1 | وصلك 750 ريال، 11 ديسمبر = تحصيلات عملاء #d2e5 | 96 ريال، 10 ديسمبر #e7f8 | 410 ريال، 9 ديسمبر = شحن #f4a6 | 1,200 ريال، 8 ديسمبر #g5b7 | 60 ريال، 7 ديسمبر #h6c8' + Array.from({ length: 27 }, (_, i) => ` | ${(i * 37 + 45) % 900 + 12} ريال، ${6 - (i % 6)} ديسمبر${i % 3 ? ' = شحن' : ''} #m${String(i).padStart(3, '0')}`).join('')) })],
     taqni: [m(60 * 7, 'emp', 'التطبيق محدّث وشغال.', { id: 're-db' })],
   };
 }

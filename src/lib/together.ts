@@ -4,6 +4,8 @@ export type Shared = Record<string, unknown>;
 const due = new Map<string, unknown>(), sent = new Map<string, string[]>();
 let at = 0, able = false, busy = false, timer: ReturnType<typeof setTimeout> | undefined, when = 0;
 let post: (items: Shared) => Promise<unknown> = async () => {};
+
+export const heard = new Set<(key: string, v: unknown) => void>();
 const raw = (v: unknown) => JSON.stringify(v ?? null);
 
 export const connect = (f: typeof post) => { post = f; };
@@ -46,10 +48,10 @@ export function receive(r: { s?: number; state?: Shared }): { news: Shared; firs
   able = true; at = r.s;
   const news: Shared = {};
   for (const [k, v] of Object.entries(r.state)) {
-    const mine = sent.get(k)?.includes(raw(v));
-    if (mine || (due.has(k) && !k.startsWith('seen:'))) continue;
+    const was = sent.get(k), i = was?.lastIndexOf(raw(v)) ?? -1, mine = i >= 0; if (mine) sent.set(k, was!.slice(i));
+    if (mine || (due.has(k) && !/^(seen:|fill:plan-)/.test(k))) continue;
     sent.delete(k);
-    news[k] = v;
+    news[k] = v; heard.forEach((f) => f(k, v));
   }
   if (due.size) plan(0);
   return { news, first };

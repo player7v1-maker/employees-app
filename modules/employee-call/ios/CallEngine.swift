@@ -83,6 +83,8 @@ final class CallEngine: NSObject {
   private var posting: Task<String, Error>?
   private var turnDone = true
 
+  private var drafts: [Task<Void, Never>] = [], writing = 0
+
   private var line: [AVAudioPCMBuffer] = []
 
   private override init() {
@@ -498,10 +500,41 @@ final class CallEngine: NSObject {
       case .noise: set()
       }
     }
+
+    if base?.absoluteString != "demo", let p = ear.part(free: front && writing == 0) { write(p) }
     if front, Date().timeIntervalSince(measured) > 0.06 {
       measured = Date()
       onLevel?(Double(min(1, ear.level * 7)))
     }
+  }
+
+  private func write(_ p: Ear.Part) {
+    guard var r = request("api/turn", ["emp": emp, "hello": "0"], method: "POST") else { return }
+    r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+    r.timeoutInterval = 6
+    let post = r, mine = callID, now = turn
+    writing += 1
+    drafts.append(Task { [weak self, http] in
+      var text = ""
+      if let self, !Task.isCancelled {
+        var post = post
+        post.httpBody = Data((p.pause ? "APP\nLIVE!\n" : "APP\nLIVE\n").utf8) + (self.small(p.pcm) ?? Self.wav(p.pcm))
+        if let (d, _) = try? await http.data(for: post), let id = (try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["id"] as? String,
+           var ask = self.queue.sync(execute: { self.request("api/events", ["id": id, "after": "0"]) }) {
+          ask.timeoutInterval = 8
+          if let (d, _) = try? await http.data(for: ask), let all = (try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["events"] as? [[String: Any]] {
+            text = all.first { $0["type"] as? String == "done" }?["text"] as? String ?? ""
+          }
+        }
+      }
+      if Task.isCancelled { return }
+      let got = text
+      self?.queue.async {
+        guard let self, mine == self.callID, now == self.turn else { return }
+        self.writing -= 1
+        if let all = self.ear.said(p, got), all != self.heard { self.heard = all; self.set() }
+      }
+    })
   }
 
   private func cue(_ notes: [Double], volume: Float = 0.09) {
@@ -530,6 +563,8 @@ final class CallEngine: NSObject {
 
   private func cancelTurn(tellServer: Bool, ended: Bool = false) {
     turn += 1
+    drafts.forEach { $0.cancel() }
+    (drafts, writing) = ([], 0)
 
     if ended, turnID == nil, !turnDone, let posting {
       Task { [weak self, http] in

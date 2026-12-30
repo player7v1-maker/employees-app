@@ -9,6 +9,9 @@ const latin = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0)
 
 export const clock = (at: number) => latin(clockF.format(at * 1000));
 export const day = (at: number) => { const d = daysAgo(at); return d <= 0 ? 'اليوم' : d === 1 ? 'أمس' : d < 7 ? dayF.format(at * 1000) : latin((new Date(at * 1000).getFullYear() === new Date().getFullYear() ? dateF : yearF).format(at * 1000)); };
+const wholeF = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+
+export const full = (at: number) => latin(wholeF.format(at * 1000));
 
 export const short = (at: number) => { const d = daysAgo(at); return d === -1 ? `بكرة ${clock(at)}` : d < -1 ? `${d > -7 ? dayF.format(at * 1000) : latin(dateF.format(at * 1000))} ${clock(at)}` : d ? day(at) : clock(at); };
 const DAY = 86_400_000;

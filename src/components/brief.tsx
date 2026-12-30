@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/text';
 import { brief, DEMO } from '@/lib/api';
 import { C } from '@/lib/theme';
-import { tell } from '@/lib/together';
+import { heard, tell } from '@/lib/together';
 import * as SecureStore from '@/lib/vault';
 import { clock } from '@/lib/time';
 import { Answer } from './ask';
@@ -17,6 +17,7 @@ const say = (s: string) => clock(new Date().setHours(+s.slice(0, 2), +s.slice(3)
 export function Brief() {
   const [on, setOn] = useState(''), [open, setOpen] = useState(false), [at, setAt] = useState(8 * 60 + 30), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => { if (!DEMO) SecureStore.getItemAsync('brief').then((s) => { if (s) { setOn(s); setAt(minutes(s)); } }).catch(() => {}); }, []);
+  useEffect(() => { const f = (k: string, v: unknown) => { if (k === 'brief' && typeof v === 'string') { setOn(v); if (v) setAt(minutes(v)); } }; heard.add(f); return () => { heard.delete(f); }; }, []);
   const save = async (v: string) => {
     setBusy(true); setError('');
     try { await brief(v); if (!DEMO) { await SecureStore.setItemAsync('brief', v); tell('brief', v); } setOn(v); setOpen(false); }

@@ -27,7 +27,7 @@ export default function Alerts() {
         <Title>شفتها، وترجع لها</Title>
         <View style={{ paddingHorizontal: 20 }}>
           {parked.map(({ e, m, kind, seen }) => <Row key={e.id} e={e} text={gist(m)} note={seen!.at ? `أذكرك ${short(seen!.at)}` : `${kind === 'card' ? 'يستأذنك' : 'يسألك'}، ${short(m.at)}`} bell={FILES ? () => setAsk({ e, id: m.id }) : undefined} drop={() => park(e.id, m, { off: true })} />)}
-          {!parked.length && <Text style={{ color: C.sub, fontSize: 14, lineHeight: 24, textAlign: 'right' }}>ما فيه شي للحين. أي طلب تضغط عليه ✓ تلقاه هنا، ومعه وقت التذكير.</Text>}
+          {!parked.length && <Text style={{ color: C.sub, fontSize: 14, lineHeight: 24, textAlign: 'right' }}>ما فيه شي للحين. أي طلب تضغط عليه «بعدين» تلقاه هنا، ومعه وقت التذكير.</Text>}
         </View>
         {news.length > 0 && <><View style={{ height: 6 }} /><Title>ما قريتها</Title><View style={{ paddingHorizontal: 20 }}>{news.map(({ e, m }) => <Row key={e.id} e={e} text={gist(m)} note={short(m.at)} done={() => markSeen(e.id)} />)}</View></>}
         <View style={{ height: 6 }} /><Title>كل يوم</Title>

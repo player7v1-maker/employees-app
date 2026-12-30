@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Employee } from '@/lib/employees';
 import { C } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 import { buzz, RoundButton } from './tap';
 import { Text, TextInput } from './text';
+import { drafts, write } from '@/lib/share';
 
 export function Control({ label, say, icon, on, disabled, onPress }: { label: string; say: string; icon: IconName; on?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
@@ -17,7 +18,9 @@ export function Control({ label, say, icon, on, disabled, onPress }: { label: st
 }
 
 export function Typing({ e, onSend, onClose }: { e: Employee; onSend: (text: string) => void; onClose: () => void }) {
-  const [text, setText] = useState('');
+
+  const [text, change] = useState(() => drafts.get(e.id) ?? ''), was = useRef(e.id), setText = (v: string) => { change(v); write(e.id, v, v ? 700 : undefined); };
+  useEffect(() => { if (was.current === e.id) return; if (text) { write(was.current, ''); write(e.id, text); } was.current = e.id; }, [e.id, text]);
   const submit = () => { const v = text.trim(); if (v) { onSend(v); setText(''); } };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 14, paddingBottom: 10 }}>

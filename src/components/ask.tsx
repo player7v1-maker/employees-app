@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { NO, YES, type Go, type Message } from '@/lib/api';
 import { useCall } from '@/lib/call';
+import { useLayout } from '@/lib/desk';
 import { employee, type EmpId, type Employee } from '@/lib/employees';
 import { decided, decision, drop, editing, going, isOff, letters, now, SEND, useLetters, type Letter } from '@/lib/letters';
 import { openCard, useStore } from '@/lib/store';
@@ -15,12 +15,13 @@ import { Card, useTone } from './mark';
 import { buzz } from './tap';
 import { Text } from './text';
 import { Words } from './words';
+import { goTo } from '@/lib/go';
 
 export function Answer({ label, say, main, onPress }: { label: string; say?: string; main?: boolean; onPress: () => void }) {
-  const tone = useTone();
+  const tone = useTone(), { wide } = useLayout();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={say ?? label} onPress={() => { buzz(); onPress(); }}
-      style={({ pressed }) => ({ flexGrow: main ? 2 : 1, flexBasis: 'auto', minWidth: 76, maxWidth: '100%', minHeight: 48, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? C.red : tone.key, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flexGrow: wide ? 0 : main ? 2 : 1, flexBasis: 'auto', minWidth: wide ? (main ? 150 : 104) : 76, maxWidth: '100%', minHeight: wide ? 46 : 48, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: main ? C.red : tone.key, opacity: pressed ? 0.7 : 1 })}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: main ? C.onRed : tone.text, fontSize: 15, lineHeight: 24, fontWeight: main ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );
@@ -34,7 +35,7 @@ const Small = ({ label, say, onPress }: { label: string; say: string; onPress: (
 function Letters({ e, m, card: { what, note, all } }: { e: Employee; m: Message; card: NonNullable<ReturnType<typeof letters>> }) {
   const { send } = useStore(), tone = useTone(); useLetters();
   const go = going(e, all), one = all.length === 1, reply = (text: string) => send(e.id, text, { ask: m.ask });
-  const edit = (l: Letter) => { editing.at = { e, m, l, all }; router.push('/edit'); };
+  const edit = (l: Letter) => { editing.at = { e, m, l, all }; goTo('/edit'); };
   return (
     <View style={{ gap: 12 }}>
       <Text style={{ color: tone.text, fontSize: 19, lineHeight: 30, fontWeight: '700', writingDirection: 'rtl', textAlign: 'right' }}>{what}</Text>
@@ -145,16 +146,16 @@ export function Goes({ links }: { links: Go[] }) {
   const { dial } = useCall(), tone = useTone();
   const open = ({ to }: Go) => {
     buzz();
-    if (to === 'files') router.push('/files');
+    if (to === 'files') goTo('/files');
     else if (to.startsWith('call:')) dial(to.slice(5) as EmpId);
-    else if (employee(to)) router.push(`/chat/${to}` as '/chat/[id]');
+    else if (employee(to)) goTo(`/chat/${to}` as '/chat/[id]');
     else openLink(to);
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {links.filter((x) => FULL || x.to !== 'files').map((x) => (
-        <Pressable key={x.label} accessibilityRole={x.to.startsWith('https') ? 'link' : 'button'} accessibilityLabel={x.label} onPress={() => open(x)} style={({ pressed }) => ({ maxWidth: '100%', minHeight: 44, borderRadius: 13, borderCurve: 'continuous', borderWidth: 1.3, borderColor: tone.ink ? '#4A4A48' : C.text, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 15, opacity: pressed ? 0.6 : 1 })}>
-          <Icon name={/^(tel|call):/.test(x.to) ? 'phone' : x.to === 'files' ? 'folder' : x.to.startsWith('https') ? 'link' : 'chat'} size={17} color={tone.text} />
+        <Pressable key={x.label} accessibilityRole={x.to.startsWith('http') ? 'link' : 'button'} accessibilityLabel={x.label} onPress={() => open(x)} style={({ pressed }) => ({ maxWidth: '100%', minHeight: 44, borderRadius: 13, borderCurve: 'continuous', borderWidth: 1.3, borderColor: tone.ink ? '#4A4A48' : C.text, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 15, opacity: pressed ? 0.6 : 1 })}>
+          <Icon name={/^(tel|call):/.test(x.to) ? 'phone' : x.to === 'files' ? 'folder' : x.to.startsWith('http') ? 'link' : 'chat'} size={17} color={tone.text} />
           <Text numberOfLines={1} style={{ flexShrink: 1, color: tone.text, fontSize: 14, lineHeight: 23, fontWeight: '500' }}>{x.label}</Text>
         </Pressable>
       ))}

@@ -26,10 +26,10 @@ export function useFetch() {
 export function FileCard({ name, id, here = true }: { name: string; id?: string; here?: boolean }) {
   const { going, get } = useFetch(), can = here || (MORE && !DEMO), note = here ? '' : going ? 'يوصل…' : can ? 'اضغط يوصلك وينفتح' : `مو محفوظ على هذا ${HERE}`;
   const ref = useRef<ComponentRef<typeof View>>(null);
-  useRight(ref, () => (!id ? [] : here ? [['افتحه', () => showFile(id)], ['احفظه باسم…', () => { desk?.save(id).catch(() => {}); }]] : [['جيبه وافتحه', () => get(id, name)]]), id && here ? id : undefined);
+  useRight(ref, () => (!id ? [] : here ? [['افتحه', () => showFile(id)], ['احفظه باسم…', () => { desk?.save(id).catch(() => Alert.alert('ما انحفظ الملف', 'جرب مكان ثاني، أو افتحه واحفظه من برنامجه.')); }]] : [['جيبه وافتحه', () => get(id, name)]]), id && here ? id : undefined);
   return (
     <Pressable ref={ref} accessibilityRole={id && can ? 'button' : 'text'} accessibilityLabel={`ملف ${name}${note && `، ${note}`}`} disabled={!id || !can || !!going} onPress={() => (here ? showFile(id!) : get(id!, name))}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 280, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderCurve: 'continuous', backgroundColor: C.card, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 288, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, borderCurve: 'continuous', backgroundColor: C.card, opacity: pressed ? 0.7 : 1 })}>
       {going ? <ActivityIndicator color={C.text} /> : <View style={{ flexShrink: 0 }}><Icon name="doc" size={24} color={can ? C.text : C.sub} /></View>}
       <View style={{ flexShrink: 1, gap: 2 }}>
         <Text numberOfLines={2} ellipsizeMode="middle" style={{ color: can ? C.text : C.sub, fontSize: 15, lineHeight: 24, fontWeight: '500', textAlign: 'right' }}>{name}</Text>

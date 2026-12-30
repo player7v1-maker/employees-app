@@ -7,7 +7,9 @@ const SAME: Record<string, string> = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', �
 const simple = (s: string) => s.toLowerCase().replace(/[أإآٱىئؤة]/g, (c) => SAME[c]).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 const SKIP = /[\u064B-\u065F\u0670\u0640]/g;
 const cache = new WeakMap<Message, string>();
-const plain = (m: Message) => { let s = cache.get(m); if (s === undefined) { s = simple([...attached(m).map((f) => f.name), m.text, ...(m.charts ?? []).map(spell), m.form?.title, ...(m.form?.rows ?? []).map((r) => `${r.top} ${r.sub ?? ''}`)].filter(Boolean).join(' ')).replace(SKIP, ''); cache.set(m, s); } return s; };
+
+export const whole = (m: Message) => [...attached(m).map((f) => f.name), m.text, ...(m.charts ?? []).map(spell), m.form?.title, ...(m.form?.rows ?? []).map((r) => `${r.top} ${r.sub ?? ''}`)].filter(Boolean).join('، ');
+const plain = (m: Message) => { let s = cache.get(m); if (s === undefined) { s = simple(whole(m)).replace(SKIP, ''); cache.set(m, s); } return s; };
 
 export type Hit = { e: Employee; m: Message };
 

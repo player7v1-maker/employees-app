@@ -15,8 +15,8 @@ const from = () => new Promise<From | null>((done) => {
   ActionSheetIOS.showActionSheetWithOptions({ options: all.map(([name]) => name), cancelButtonIndex: all.length - 1, userInterfaceStyle: 'light' }, (i) => done(all[i]?.[1] ?? null));
 });
 
-export async function pick(most = MOST): Promise<Photo[]> {
-  const where = await from();
+export async function pick(most = MOST, now?: From): Promise<Photo[]> {
+  const where = now ?? await from();
   if (!where) return [];
   if (where === 'file') {
     try {

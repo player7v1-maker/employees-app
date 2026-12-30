@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import type { Work } from '@/lib/steps';
+import { about, type Work } from '@/lib/steps';
 import { C } from '@/lib/theme';
 import { Icon } from './icon';
 import { Text } from './text';
@@ -22,7 +22,8 @@ export function Steps({ jobs, wants, done, wide }: { jobs: Doing[]; wants?: stri
   const line = { flexDirection: 'row', alignItems: 'flex-start', gap: 10 } as const, sub = { flexShrink: 1, color: C.sub, fontSize: 13.5, lineHeight: 23, writingDirection: 'rtl', textAlign: 'right' } as const;
   const head = { flexShrink: 1, color: C.alert, fontSize: 14.5, lineHeight: 24, fontWeight: '600', writingDirection: 'rtl', textAlign: 'right' } as const;
   return (
-    <Animated.View entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ alignSelf: 'flex-end', width: wide ? '100%' : '86%', gap: 5, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, paddingVertical: 12, marginTop: 10 }}>
+    <Animated.View entering={FadeIn.duration(240)} exiting={FadeOut.duration(160)} style={{ alignSelf: 'flex-start', width: wide ? '100%' : '86%', gap: 5, borderRadius: 20, borderCurve: 'continuous', borderWidth: 1, borderColor: C.line, paddingHorizontal: 16, paddingVertical: 12, marginTop: 10 }}>
+      {!!now?.work?.by && (!!step || !!done) && <Text numberOfLines={2} style={sub}>{about(now.work, '')}</Text>}
       {(() => {
         const rows = was.map((s, i) => <View key={`${s.at}${i}`} accessible accessibilityLabel={`سوى: ${s.t}`} style={line}><View style={{ height: 23, width: 12, justifyContent: 'center' }}><Icon name="check" size={14} color={C.sub} bold /></View><Text style={sub}>{s.t}</Text></View>);
 
@@ -30,8 +31,8 @@ export function Steps({ jobs, wants, done, wide }: { jobs: Doing[]; wants?: stri
           ? <ScrollView ref={tail} nestedScrollEnabled bounces={false} onContentSizeChange={() => tail.current?.scrollToEnd({ animated: false })} style={{ maxHeight: 4.5 * 28 - 5, flexGrow: 0 }} contentContainerStyle={{ gap: 5 }}>{rows}</ScrollView>
           : rows;
       })()}
-      {!done && !!now && <View accessible accessibilityLiveRegion="polite" style={line}><View style={{ height: 24, width: 12, justifyContent: 'center', alignItems: 'center' }}><Pulse size={8} /></View><Text style={head}>{step?.t ?? (now.work?.title ? `يشتغل الحين على: ${now.work.title}` : 'يشتغل الحين على طلبك')}</Text></View>}
-      {!done && jobs.slice(1).map((j, i) => <Text key={j.id} style={[sub, { paddingStart: 22 }]}>{`${i ? 'ثم' : 'بعده'}: ${j.work?.title ?? 'طلبك الثاني'}`}</Text>)}
+      {!done && !!now && <View accessible accessibilityLiveRegion="polite" style={line}><View style={{ height: 24, width: 12, justifyContent: 'center', alignItems: 'center' }}><Pulse size={8} /></View><Text style={head}>{step?.t ?? (about(now.work, 'يشتغل الحين على') || 'يشتغل الحين')}</Text></View>}
+      {!done && jobs.slice(1).map((j, i) => <Text key={j.id} style={[sub, { paddingStart: 22 }]}>{`${i ? 'ثم' : 'بعده'}: ${about(j.work, '') || 'طلب ثاني'}`}</Text>)}
       {!!wants && <Text style={head}>{`يحتاج منك: ${wants}`}</Text>}
     </Animated.View>
   );

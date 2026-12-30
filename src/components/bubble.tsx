@@ -15,7 +15,7 @@ import { Goes } from './ask';
 import { ChartCard } from './chart';
 import { FileCard } from './file';
 import { FormCard } from './form';
-import { Icon } from './icon';
+import { Icon, type IconName } from './icon';
 import { Far, Thumb } from './photo';
 import { QuoteLine } from './quote';
 import { Text } from './text';
@@ -32,10 +32,12 @@ export function Typing({ e }: { e: Employee }) {
   useEffect(() => { go.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.linear }), -1); }, [go]);
   return (
     <Animated.View accessible accessibilityLabel={`${e.name} يكتب`} accessibilityLiveRegion="polite" entering={FadeIn.duration(200)}>
-      <View style={{ alignSelf: 'flex-end', marginTop: 12, flexDirection: 'row', gap: 6, paddingHorizontal: 6, height: 30, alignItems: 'center' }}>{[0, 1, 2].map((i) => <Dot key={i} i={i} go={go} />)}</View>
+      <View style={{ alignSelf: 'flex-start', marginTop: 12, flexDirection: 'row', gap: 6, paddingHorizontal: 6, height: 30, alignItems: 'center' }}>{[0, 1, 2].map((i) => <Dot key={i} i={i} go={go} />)}</View>
     </Animated.View>
   );
 }
+
+const Act = ({ icon, name, say, go }: { icon: IconName; name?: string; say: string; go: () => void }) => <Pressable accessibilityRole="button" accessibilityLabel={say} onPress={go} hitSlop={10} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 26, opacity: pressed ? 0.6 : 1 })}><Icon name={icon} size={16} color={name ? C.text : C.sub} />{!!name && <Text style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>{name}</Text>}</Pressable>;
 
 export function Bubble({ m, prev, next, e, live, big, waits, after, photos, retry, listen, reply, jump }: { m: Message; prev?: Message; next?: Message; e: Employee; live?: boolean; big?: boolean; waits?: boolean; after?: Next; photos: Record<string, string>; retry?: () => void; listen?: () => void; reply?: () => void; jump?: () => void }) {
   const newDay = !prev || day(prev.at) !== day(m.at);
@@ -50,21 +52,21 @@ export function Bubble({ m, prev, next, e, live, big, waits, after, photos, retr
   useRight(ref, () => [reply && ['رد عليها', reply], !!words && ['انسخ الكلام', () => desk?.copy(flat(words))], canHear && ['اسمعها بصوته', listen!]]);
   return (
     <View ref={ref} style={{ paddingTop: first ? (live ? 12 : me ? 26 : 12) : 8 }}>
-      {live && !me && !!prev && prev.emp !== m.emp && <Text style={{ alignSelf: 'flex-end', color: C.sub, fontSize: 13, lineHeight: 21, fontWeight: '500', paddingHorizontal: 6, paddingBottom: 4 }}>{e.name}</Text>}
+      {live && !me && !!prev && prev.emp !== m.emp && <Text style={{ alignSelf: 'flex-start', color: C.sub, fontSize: 13, lineHeight: 21, fontWeight: '500', paddingHorizontal: 6, paddingBottom: 4 }}>{e.name}</Text>}
       {newDay && !live && <Text style={{ textAlign: 'center', color: C.sub, fontSize: 13, lineHeight: 21, paddingBottom: 10 }}>{day(m.at)}</Text>}
       {isCall(m) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><Icon name="phone" size={15} color={C.sub} /><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{`مكالمة ${length(m.call!)}، ${clock(m.at)}`}</Text><View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
         </View>
       ) : big ? (
-        <View style={{ alignSelf: 'flex-end', maxWidth: '94%', paddingHorizontal: 6 }}><Words text={words} style={{ color: C.text, fontSize: words.length > 160 ? 18 : 21, lineHeight: words.length > 160 ? 31 : 36, fontWeight: '500' }} /></View>
+        <View style={{ alignSelf: 'flex-start', maxWidth: '94%', paddingHorizontal: 6 }}><Words text={words} style={{ color: C.text, fontSize: words.length > 160 ? 18 : 21, lineHeight: words.length > 160 ? 31 : 36, fontWeight: '500' }} /></View>
       ) : (
-        <View accessible={(me || !listen) && !all.length && !m.charts && !m.form && !m.quote && !reply} accessibilityLabel={`${me ? 'أنت' : e.name}: ${[...docs.map((f) => f.name), pics.length > 0 && 'صورة', words, ...(m.charts ?? []).map(spell)].filter(Boolean).join('، ')}. ${clock(m.at)}`} style={{ alignItems: me ? 'flex-start' : 'flex-end', gap: 7 }}>
+        <View accessible={(me || !listen) && !all.length && !m.charts && !m.form && !m.quote && !reply} accessibilityLabel={`${me ? 'أنت' : e.name}: ${[...docs.map((f) => f.name), pics.length > 0 && 'صورة', words, ...(m.charts ?? []).map(spell)].filter(Boolean).join('، ')}. ${clock(m.at)}`} style={{ alignItems: 'flex-start', gap: 7 }}>
           {m.quote && <QuoteLine q={m.quote} who={m.quote.mine ? 'كلامك' : e.name} onPress={jump} />}
           {pics.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{pics.map((f) => (photos[f.id] ? <Thumb key={f.id} uri={photos[f.id]} id={f.id} size={size} /> : <Far key={f.id} id={f.id} size={size} />))}</View>}
           {docs.map((f) => <FileCard key={f.id} name={f.name!} id={f.id} here={!!photos[f.id]} />)}
-          {!!words && <View style={{ maxWidth: '86%', paddingHorizontal: 6 }}>
-            <Words text={words} style={me ? { color: C.text, fontSize: 17.5, lineHeight: 30, fontWeight: '600' } : { color: C.soft, fontSize: 14, lineHeight: 25 }} />
+          {!!words && <View style={me ? { maxWidth: '86%', backgroundColor: C.card, borderRadius: 21, borderCurve: 'continuous', paddingHorizontal: 15, paddingVertical: 7, ...(last && { borderBottomStartRadius: 7 }) } : { maxWidth: '92%', paddingHorizontal: 6 }}>
+            <Words text={words} style={me ? { color: C.text, fontSize: 17.5, lineHeight: 30, fontWeight: '600' } : { color: C.soft, fontSize: 15, lineHeight: 27 }} />
           </View>}
           {m.charts?.map((c, i) => <ChartCard key={i} c={c} />)}
           {m.form && <FormCard f={m.form} id={m.id} e={e} />}
@@ -74,12 +76,14 @@ export function Bubble({ m, prev, next, e, live, big, waits, after, photos, retr
           ) : m.status === 'waiting' ? (
             <Pressable accessibilityRole="button" accessibilityHint="يعيد إرسالها الحين" onPress={retry} hitSlop={14} style={{ paddingHorizontal: 6 }}><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>تنرسل لحالها أول ما يرجع النت</Text></Pressable>
           ) : waits ? <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, paddingHorizontal: 6 }}>ينتظر دوره، بعد ما يخلص الحين</Text>
-          : (last || canHear || (reply && !me)) && !live && <View style={{ paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            {canHear && <Pressable accessibilityRole="button" accessibilityLabel={`اسمع رد ${e.name} بصوته`} onPress={listen} hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28, opacity: pressed ? 0.6 : 1 })}><Icon name="speaker" size={17} color={C.text} /><Text style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>اسمع</Text></Pressable>}
-            {reply && !me && <Pressable accessibilityRole="button" accessibilityLabel={`رد على كلام ${e.name}`} onPress={reply} hitSlop={8} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 28, opacity: pressed ? 0.6 : 1 })}><Icon name="reply" size={16} color={C.text} /><Text style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>رد</Text></Pressable>}
-            {last && <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{m.status === 'sending' ? 'ترسل…' : isSpoken(m) ? `بالمكالمة ${clock(m.at)}` : clock(m.at)}</Text>}
+          : (last || canHear || (reply && !me)) && !live && <View style={{ paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            {}
+            {last && <Text style={{ color: C.sub, fontSize: 12.5, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{m.status === 'sending' ? 'ترسل…' : isSpoken(m) ? `بالمكالمة ${clock(m.at)}` : clock(m.at)}</Text>}
+            {canHear && <Act icon="speaker" name={next ? undefined : 'اسمع'} say={`اسمع رد ${e.name} بصوته`} go={listen!} />}
+            {reply && !me && <Act icon="reply" name={next ? undefined : 'رد'} say={`رد على كلام ${e.name}`} go={reply} />}
+            {after?.tone === 'done' && <Text accessibilityLabel={`${e.name}: ${after.text}`} style={{ color: C.sub, fontSize: 12.5, lineHeight: 21 }}>{after.text}</Text>}
           </View>}
-          {after && <View accessible accessibilityLabel={`${e.name}: ${after.text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6 }}>{after.tone === 'work' && <Pulse size={7} />}<Text style={{ color: after.tone === 'done' ? C.sub : C.alert, fontSize: 13, lineHeight: 21, fontWeight: after.tone === 'done' ? '400' : '500' }}>{after.text}</Text></View>}
+          {after && after.tone !== 'done' && <View accessible accessibilityLabel={`${e.name}: ${after.text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 6 }}>{after.tone === 'work' && <Pulse size={7} />}<Text style={{ color: C.alert, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>{after.text}</Text></View>}
         </View>
       )}
     </View>

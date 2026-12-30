@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { DEMO, devices, linkCode, unlink, type Device } from '@/lib/api';
@@ -9,17 +9,17 @@ import { buzz, RoundButton } from './tap';
 import { Text } from './text';
 
 export function Devices() {
-  const [all, setAll] = useState<Device[]>(), [code, setCode] = useState(''), [left, setLeft] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [all, setAll] = useState<Device[]>(), [code, setCode] = useState(''), [left, setLeft] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), ends = useRef(0);
   const load = useCallback(() => { if (DEMO) return setAll([]); devices().then((d) => { setAll(d); setError(''); }, () => setError('ما قدرت أجيب أجهزتك. تأكد من النت.')); }, []);
   useEffect(load, [load]);
 
   useEffect(() => {
     if (!code) return;
-    let count = all?.length; const a = setInterval(() => setLeft((s) => { if (s <= 1) setCode(''); return s - 1; }), 1000);
+    let count = all?.length; const a = setInterval(() => { const s = Math.round((ends.current - Date.now()) / 1000); setLeft(s); if (s <= 0) setCode(''); }, 1000);
     const b = setInterval(() => { devices().then((d) => { count ??= d.length; if (d.length > count) { setAll(d); setCode(''); } }, () => {}); }, 3000);
     return () => { clearInterval(a); clearInterval(b); };
   }, [code]);
-  const link = () => { buzz(); setBusy(true); setError(''); linkCode().then((c) => { setCode(c); setLeft(600); }, () => setError('ما قدرت أطلع رمز. تأكد من النت وجرب مرة ثانية.')).finally(() => setBusy(false)); };
+  const link = () => { buzz(); setBusy(true); setError(''); linkCode().then((c) => { ends.current = Date.now() + 600_000; setCode(c); setLeft(600); }, () => setError('ما قدرت أطلع رمز. تأكد من النت وجرب مرة ثانية.')).finally(() => setBusy(false)); };
   const cut = (d: Device) => Alert.alert(`تفصل «${d.name}»؟`, 'ما عاد يشوف محادثاتك، وتقدر تربطه مرة ثانية برمز جديد.', [{ text: 'إلغاء', style: 'cancel' }, { text: 'افصله', style: 'destructive', onPress: () => { unlink(d.id).then(load, () => setError('ما انفصل، جرب مرة ثانية.')); } }]);
   return (
     <View style={{ marginHorizontal: 20, borderRadius: 20, borderCurve: 'continuous', backgroundColor: C.card, paddingHorizontal: 18, paddingVertical: 8 }}>

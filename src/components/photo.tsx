@@ -48,7 +48,7 @@ export function Thumb({ uri, id, size }: { uri: string; id: string; size?: numbe
   const [open, setOpen] = useState(false), [ratio, setRatio] = useState(ratios.get(id) ?? 1);
   const { width, height } = useWindowDimensions(), inset = useSafeAreaInsets(), top = DESK ? 46 : inset.top + 8;
   const ref = useRef<ComponentRef<typeof View>>(null);
-  useRight(ref, () => [['كبّرها', () => setOpen(true)], ['انسخ الصورة', () => { desk?.copyPhoto(id).catch(() => {}); }], ['احفظها باسم…', () => { desk?.save(id).catch(() => {}); }]], id);
+  useRight(ref, () => [['كبّرها', () => setOpen(true)], ['انسخ الصورة', () => { desk?.copyPhoto(id).catch(() => Alert.alert('ما انتسخت الصورة', 'جرب مرة ثانية.')); }], ['احفظها باسم…', () => { desk?.save(id).catch(() => Alert.alert('ما انحفظت الصورة', 'جرب مكان ثاني.')); }]], id);
   const w = Math.min(DESK ? 340 : 232, useRoom().width * 0.6);
   return (
     <>

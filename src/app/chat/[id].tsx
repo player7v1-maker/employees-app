@@ -12,7 +12,7 @@ import { Composer } from '@/components/composer';
 import { Asks, Dock } from '@/components/dock';
 import { Icon } from '@/components/icon';
 import { Swipe } from '@/components/quote';
-import { buzz, RoundButton } from '@/components/tap';
+import { buzz, RoundButton, Soft, tock } from '@/components/tap';
 import { TeamTray } from '@/components/team-tray';
 import { Mark } from '@/components/mark';
 import { Steps, type Doing } from '@/components/working';
@@ -23,15 +23,16 @@ import { employee, EMPLOYEES } from '@/lib/employees';
 import { pick, type Photo } from '@/lib/photo';
 import { openCard, pending, useStore, visible } from '@/lib/store';
 import { next, queued } from '@/lib/work';
-import { DESK, useHere, useLayout } from '@/lib/desk';
+import { DESK, MS, useHere, useLayout } from '@/lib/desk';
 import { C } from '@/lib/theme';
-import { length } from '@/lib/time';
+import { day, length } from '@/lib/time';
+import { goTo } from '@/lib/go';
 
-function Flash({ children }: { children: ReactNode }) {
+function Flash({ children, top }: { children: ReactNode; top: number }) {
   const on = useSharedValue(1);
   useEffect(() => { on.value = withDelay(500, withTiming(0, { duration: 1600 })); }, [on]);
   const style = useAnimatedStyle(() => ({ opacity: on.value }));
-  return <View><Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: -6, start: -10, end: -10, borderRadius: 14, backgroundColor: 'rgba(230,61,58,0.22)' }, style]} />{children}</View>;
+  return <View><Animated.View pointerEvents="none" style={[{ position: 'absolute', top, bottom: -5, start: -8, end: -8, borderRadius: 18, backgroundColor: 'rgba(19,19,19,0.13)' }, style]} />{children}</View>;
 }
 
 export default function Chat() {
@@ -48,7 +49,7 @@ export default function Chat() {
   }, []);
   const [typing, setTyping] = useState(false), [tip, setTip] = useState(''), [team, setTeam] = useState(false);
   const [quote, setQuote] = useState<Quote>(), unquote = useCallback(() => setQuote(undefined), []);
-  useEffect(() => setQuote(undefined), [id]);
+  useEffect(() => { setQuote(undefined); setFar(false); setAsks(false); setTip(''); }, [id]);
   const flat = useRef<FlatList<Message>>(null);
 
   const busyLine = call.state !== 'idle', on = !!e && (busyLine ? call.emp === e.id : dialing === e.id), other = busyLine && !on;
@@ -71,7 +72,8 @@ export default function Chat() {
 
   const list = useMemo<Message[]>(() => {
     const old = visible(messages);
-    if (on) return [...(past ? old.filter((m) => m.at < call.startedAt - 1) : []), ...spoken].reverse();
+    if (on && call.startedAt) return [...old.filter((m) => m.at < call.startedAt - 1), ...spoken].reverse();
+    if (on) return [...spoken].reverse();
     return (spoken.length ? [...old, ...spoken].sort((a, b) => a.at - b.at) : old).reverse();
   }, [messages, spoken, on, past, call.startedAt]);
 
@@ -112,6 +114,8 @@ export default function Chat() {
   }, [on]);
 
   const bottom = useCallback(() => { setFar(false); setTimeout(() => flat.current?.scrollToOffset({ offset: 0, animated: true }), 60); }, []);
+
+  const mark = useRef(0); if (!far) mark.current = messages?.at(-1)?.at ?? 0; const unread = far ? (messages ?? []).filter((m) => m.from === 'emp' && m.call == null && m.at > mark.current).length : 0;
   const leap = useRef((_: string) => {});
   const row = useCallback(({ item: m, index: i }: { item: Message; index: number }) => {
     if (!e) return null;
@@ -122,9 +126,9 @@ export default function Chat() {
       : <Bubble live={live} big={live && m.from === 'emp' && !m.photo && !m.links && !m.charts && !m.form && m.text.length < 260 && i === list.findIndex((x) => x.from === 'emp')} m={m} e={who} photos={photos} reply={reply} jump={to ? () => leap.current(to.id) : undefined} prev={start ? undefined : list[i + 1]} next={i === now ? undefined : list[i - 1]} waits={waits.has(m.id)} after={on || m.emp ? undefined : after(m, !i)}
         listen={!on && (FULL || !busyLine || call.emp !== e.id) && m.emp == null ? () => dial(e.id, m) : undefined} retry={() => send(e.id, m.text, { files: attached(m), quote: m.quote, again: m.id, ask: m.ask })} />;
     return (
-      <Animated.View entering={live && Date.now() / 1000 - m.at < 2 ? FadeInDown.duration(260) : undefined}>
+      <Animated.View entering={live && Date.now() / 1000 - m.at < 2 ? FadeInDown.duration(MS(260)) : undefined}>
         {start && list.length > now && <Text style={{ textAlign: 'center', color: C.alert, fontSize: 13, lineHeight: 21, fontWeight: '500', paddingTop: 20, paddingBottom: 4 }}>المكالمة الحين</Text>}
-        {reply ? <Swipe onReply={reply}>{m.id === at ? <Flash key={at}>{b}</Flash> : b}</Swipe> : b}
+        {reply ? <Swipe onReply={reply}>{m.id === at ? <Flash key={at} top={!list[i + 1] || day(list[i + 1].at) !== day(m.at) ? (m.from === 'me' ? 58 : 44) : 4}>{b}</Flash> : b}</Swipe> : b}
       </Animated.View>
     );
   }, [list, now, on, busyLine, call.emp, waits, after, e, at, photos, dial, send]);
@@ -162,50 +166,39 @@ export default function Chat() {
     {tasks > 0 ? <Steps key={queue[0].id} jobs={queue} wants={wants} /> : small ? <Steps key={small.id} jobs={[small]} wants={wants} /> : null}
     {over && <Steps key={list[0].id} jobs={[{ id: list[0].id, at: over.at, work: over }]} done />}
   </>;
-  const older = on && !past && now > 0 && visible(messages).some((m) => m.at < call.startedAt - 1);
+  const older = false;
   const idea = !on && !picks && !works && !panel && (asks || !count || Date.now() / 1000 - (visible(messages).at(-1)?.at ?? 0) > 3 * 3600);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/')), edge = other ? 4 : inset.top + 4;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {other && <CallBar top={inset.top} />}
-      {on ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: edge, paddingStart: 20, paddingEnd: 8, minHeight: edge + 50, borderBottomWidth: 1, borderColor: C.line }}>
-          <Text style={{ flex: 1, color: C.sub, fontSize: 17, lineHeight: 28, fontVariant: ['tabular-nums'], textAlign: 'right' }}>{call.startedAt ? status : call.state === 'held' ? 'واقفة مؤقتًا' : 'مكالمة'}</Text>
-          {ready && FULL && <RoundButton selected={!!call.manual} label={call.manual ? 'خلّه يرسل كلامي لحاله' : 'لا ترسل كلامي إلا بزر أرسل'} color={call.manual ? C.ink : undefined} onPress={auto}><Icon name={call.manual ? 'finger' : 'wave'} size={23} color={call.manual ? C.onInk : C.text} /></RoundButton>}
-          <RoundButton label="صغّر المكالمة، وهي تبقى شغالة" onPress={back}><Icon name="down" size={25} color={C.text} /></RoundButton>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}، ${status}`} accessibilityHint="يحولك على موظف ثاني" disabled={!ready} onPress={() => { buzz(); setTeam(!team); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12, opacity: pressed ? 0.6 : 1 })}>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: C.text, fontSize: 36, lineHeight: 56, fontWeight: '700' }}>{e.name}</Text>
-          <Text numberOfLines={1} style={{ color: C.sub, fontSize: 16, lineHeight: 27 }}>{e.role}</Text>
-          {ready && <View style={{ alignSelf: 'center' }}><Icon name="down" size={17} color={C.sub} /></View>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: edge, paddingBottom: 10, paddingStart: 6, paddingEnd: 14, borderBottomWidth: 1, borderColor: C.line }}>
+        {wide && !on ? <View style={{ width: 8 }} /> : <RoundButton label={on ? 'صغّر المكالمة، وهي تبقى شغالة' : 'رجوع'} onPress={back}><Icon name={on ? 'down' : 'back'} size={on ? 25 : 24} color={C.text} /></RoundButton>}
+        <Pressable accessibilityRole="button" accessibilityLabel={on ? `${e.name}، ${status}` : `أسئلة جاهزة ل${e.name}`} accessibilityHint={on ? 'يحولك على موظف ثاني' : undefined} accessibilityState={on ? undefined : { expanded: idea }} disabled={on && !ready} onPress={() => { buzz(); if (on) setTeam(!team); else setAsks(!asks); }} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11, opacity: pressed ? 0.6 : 1 })}>
+          <Mark id={e.id} on={works} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ color: C.text, fontSize: 19, lineHeight: 30, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text>
+            <Text numberOfLines={1} style={{ color: works && !on ? C.alert : C.sub, fontSize: 13, lineHeight: 20, fontWeight: works && !on ? '500' : '400', fontVariant: ['tabular-nums'], textAlign: 'right' }}>{status}</Text>
+          </View>
         </Pressable>
-        {team && ready && <TeamTray now={e.id} onPick={(to) => { setTeam(false); dial(to); }} />}
-        {!typing && <Dock e={e} tip={tip} />}
-      </> : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: edge, paddingBottom: 10, paddingStart: 6, paddingEnd: 14, borderBottomWidth: 1, borderColor: C.line }}>
-          {wide ? <View style={{ width: 8 }} /> : <RoundButton label="رجوع" onPress={back}><Icon name="back" size={24} color={C.text} /></RoundButton>}
-          <Pressable accessibilityRole="button" accessibilityLabel={`أسئلة جاهزة ل${e.name}`} accessibilityState={{ expanded: idea }} onPress={() => { buzz(); setAsks(!asks); }} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11, opacity: pressed ? 0.6 : 1 })}>
-            <Mark id={e.id} on={works} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text accessibilityRole="header" numberOfLines={1} style={{ color: C.text, fontSize: 19, lineHeight: 30, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text>
-              <Text numberOfLines={1} style={{ color: works ? C.alert : C.sub, fontSize: 13, lineHeight: 20, fontWeight: works ? '500' : '400', textAlign: 'right' }}>{status}</Text>
-            </View>
-          </Pressable>
-          {FULL && <RoundButton label={`أرشيف ${e.name}`} style={{ marginEnd: 6 }} onPress={() => router.push({ pathname: '/files', params: { emp: e.id } })}><Icon name="folder" size={23} color={C.text} /></RoundButton>}
+        {on ? (ready && FULL && <RoundButton selected={!!call.manual} label={call.manual ? 'خلّه يرسل كلامي لحاله' : 'لا ترسل كلامي إلا بزر أرسل'} color={call.manual ? C.ink : undefined} onPress={auto}><Icon name={call.manual ? 'finger' : 'wave'} size={23} color={call.manual ? C.onInk : C.text} /></RoundButton>) : <>
+          {FULL && <RoundButton label={`أرشيف ${e.name}`} style={{ marginEnd: 6 }} onPress={() => goTo({ pathname: '/files', params: { emp: e.id } })}><Icon name="folder" size={23} color={C.text} /></RoundButton>}
           <RoundButton label={`اتصل على ${e.name}`} size={46} color={C.ink} onPress={() => dial(e.id)}><Icon name="phone" size={21} color={C.onInk} /></RoundButton>
-        </View>
-      )}
+        </>}
+      </View>
+      {on && team && ready && <TeamTray now={e.id} onPick={(to) => { setTeam(false); dial(to); }} />}
+      {on && !typing && <View style={{ paddingTop: 8 }}><Dock e={e} tip={tip} compact /></View>}
       <KeyboardAvoidingView behavior="padding" enabled={!on || typing} style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>
-          {(!on || now > 0) && (list.length > 0 || works ? (
-            <Animated.View key={on ? 'call' : 'chat'} entering={FadeIn.duration(250)} style={{ flex: 1 }}>
+          {(list.length > 0 || works ? (
+            <Animated.View key={on ? 'call' : `chat-${id}`} entering={DESK ? undefined : FadeIn.duration(250)} style={{ flex: 1 }}>
               <FlatList ref={flat} inverted bounces={false} alwaysBounceVertical={false} overScrollMode="never" data={list} renderItem={row} keyExtractor={(m) => m.id} onScroll={(x) => setFar(x.nativeEvent.contentOffset.y > 160)} scrollEventThrottle={100} onScrollToIndexFailed={(x) => { if (tries.current-- > 0) { flat.current?.scrollToOffset({ offset: x.averageItemLength * x.index, animated: false }); setTimeout(find, 90); } }}
                 maintainVisibleContentPosition={far ? { minIndexForVisible: 0 } : undefined}
                 keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={!on} initialNumToRender={14} maxToRenderPerBatch={12} windowSize={9}
-                contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, ...(on ? { flexGrow: 1, justifyContent: 'flex-end' as const } : {}) }}
+                contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, ...{} }}
                 ListFooterComponent={older ? <Pressable accessibilityRole="button" onPress={() => setPast(true)} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, textDecorationLine: 'underline' }}>اعرض اللي قبل المكالمة</Text></Pressable> : undefined}
                 ListHeaderComponent={on ? (tasks > 0 || small || over ? steps : undefined) : works || list1 || over ? <>{list1 && <View style={{ paddingTop: 10 }}>{list1}</View>}{steps}{busy && <Typing e={e} />}</> : undefined} />
-              {far && <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 10, start: 0, end: 0, alignItems: 'center' }}><RoundButton label="انزل لآخر الكلام" color={C.ink} onPress={() => flat.current?.scrollToOffset({ offset: 0, animated: true })}><Icon name="down" size={20} color={C.onInk} /></RoundButton></Animated.View>}
+              {far && <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} pointerEvents="box-none" style={{ position: 'absolute', bottom: 10, end: 14 }}><Soft accessibilityLabel="انزل لآخر الكلام" onPress={() => { tock(); flat.current?.scrollToOffset({ offset: 0, animated: true }); }} style={{ height: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: unread ? 15 : 0, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ink }}>{unread > 0 && <Text style={{ color: C.onInk, fontSize: 13.5, lineHeight: 22, fontWeight: '700' }}>{unread > 1 ? `${unread} جديدة` : 'رد جديد'}</Text>}<Icon name="down" size={20} color={C.onInk} /></Soft></Animated.View>}
             </Animated.View>
           ) : (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 30 }}><Mark id={e.id} size={84} round /><Text style={{ color: C.text, fontSize: 17, lineHeight: 30, textAlign: 'center' }}>{e.hint}</Text></View>
@@ -214,7 +207,7 @@ export default function Chat() {
         </View>
         {!on ? (
           <>
-            {idea && <Animated.View entering={FadeIn.duration(260)} style={{ paddingTop: 6 }}><Asks e={e} onAsk={submit} /></Animated.View>}
+            {idea && <Animated.View entering={FadeIn.duration(MS(260))} style={{ paddingTop: 6 }}><Asks e={e} onAsk={submit} /></Animated.View>}
             <Composer key={e.id} e={e} bottom={kb ? 8 : Math.max(12, inset.bottom - 6)} focus={first.current} quote={quote} unquote={unquote} onOpen={reveal} onSend={submit} />
           </>
         ) : typing ? <TypeInCall e={e} onSend={(v) => { tell(v); bottom(); }} onClose={() => type(false)} /> : (

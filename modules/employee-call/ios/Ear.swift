@@ -25,6 +25,14 @@ struct Ear {
   private var tape: [(pcm: Data, level: Float)] = []
   private var recent: [Float] = []
 
+  struct Part { let pcm: Data, pause: Bool, talk: Int, n: Int, end: Int, before: String }
+
+  private var talk = 0, parts = 0, shown = 0
+
+  private var told = 0, paused = 0
+
+  private var fixed = "", from = 0
+
   mutating func take(_ pcm: Data, over: Bool) -> [News] {
     rest.append(pcm)
     level = 0
@@ -79,8 +87,34 @@ struct Ear {
     return quietRun >= Self.frames(patient ? 750 : 400) || clip.count - joined > 32_000 * 45 ? finish() : nil
   }
 
+  mutating func part(free: Bool) -> Part? {
+    guard talking, loudFrames >= Self.frames(250) else { return nil }
+    let most = 32_000 * 30, pause = quietRun >= Self.frames(120) && loudFrames > paused
+    guard pause || free && quietRun == 0 && loudFrames - told >= Self.frames(600) else { return nil }
+    let start = pause && clip.count <= most ? 0 : from
+    guard clip.count - start <= most else { return nil }
+    told = loudFrames
+    if pause { paused = loudFrames }
+    parts += 1
+    return Part(pcm: Data(clip[start...]), pause: pause, talk: talk, n: parts, end: clip.count, before: start == 0 ? "" : fixed)
+  }
+
+  mutating func said(_ p: Part, _ text: String) -> String? {
+    guard talking, p.talk == talk, p.n > shown, !text.isEmpty else { return nil }
+    shown = p.n
+    let all = p.before.isEmpty ? text : p.before + " " + text
+    if p.pause { (fixed, from) = (all, p.end) }
+    return all
+  }
+
+  private mutating func fresh() {
+    talk += 1
+    (parts, shown, told, paused, fixed, from) = (0, 0, 0, 0, "", 0)
+  }
+
   private mutating func begin(from: Int) {
     talking = true
+    fresh()
     (loudFrames, loudRun, quietRun, peak) = (loudRun, 0, 0, tape.suffix(6).map(\.level).max() ?? 0)
     clip = tape[max(0, from)...].reduce(into: Data()) { $0.append($1.pcm) }
     tape.removeAll()
@@ -98,6 +132,7 @@ struct Ear {
     clip = before + clip
     joined += before.count
     patient = true
+    fresh()
   }
 
   mutating func hold() {

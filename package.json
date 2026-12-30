@@ -37,7 +37,7 @@
     "postinstall": "node plugins/slow_tap.js",
     "start": "expo start",
     "web": "expo start --web",
-    "check": "tsc --noEmit && ! grep -rnE '\\b(left|right|(margin|padding|border)(Left|Right))[A-Za-z]*\\??:' src"
+    "check": "tsc --noEmit && node test/plan.js && node test/wave.js && ! grep -rnE '\\b(left|right|(margin|padding|border)(Left|Right))[A-Za-z]*\\??:' src"
   },
   "private": true
 }

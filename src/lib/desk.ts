@@ -14,9 +14,13 @@ export type Desk = {
   lockState(): Promise<{ on: boolean; locked: boolean }>; unlock(): Promise<boolean>;
   updateNow(): Promise<boolean | void>;
 
-  tool(what: 'ask' | 'snip'): Promise<void>;
+  tool(what: 'ask' | 'snip' | 'side'): Promise<void>;
+
+  bar(side: boolean): Promise<void>; sideOn(): Promise<boolean>;
   ready(): void; zoom(by: number): void; copyPhoto(id: string): Promise<void>; save(id: string): Promise<boolean>;
   open(url: string): void;
+
+  quickSaid(text: string): Promise<void>;
   copy(text: string): void;
 
   tell(state: unknown): void;
@@ -27,14 +31,16 @@ export type Settings = { startup: boolean; tray: boolean; top: boolean; keysOn: 
 export const desk = (globalThis as { desk?: Desk }).desk;
 export const DESK = !!desk;
 
+export const MS = (ms: number) => (DESK ? Math.round(ms * 0.3) : ms);
+
 export const HERE = DESK ? 'الجهاز' : 'الجوال';
 
 const subs = new Set<() => void>(), watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-export const SIDE = 312, PANEL = 324;
+export const SIDE = 296, PANEL = 324;
 
 export function useLayout() {
   const { width, height } = useWindowDimensions(), off = useSyncExternalStore(watch, () => closed), path = usePathname();
-  const wide = DESK && width >= 860, panel = wide && width >= 1220 && !off && (path === '/' || path.startsWith('/chat/'));
+  const wide = DESK && width >= 860, panel = wide && width >= 1220 && !off && path.startsWith('/chat/');
   return { wide, panel, room: width - (wide ? SIDE : 0), width, height };
 }
 

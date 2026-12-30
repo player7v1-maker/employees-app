@@ -5,15 +5,16 @@ import { Text, TextInput } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buzz } from '@/components/tap';
 import { decision, editing, LIMIT, now, write } from '@/lib/letters';
+import { Alert } from '@/lib/alert';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 export default function Edit() {
-  const inset = useSafeAreaInsets(), { send } = useStore(), [at] = useState(editing.at), [text, setText] = useState(at ? now(at.e, at.l) : ''), [before] = useState(text);
+  const inset = useSafeAreaInsets(), { send, chats } = useStore(), [at] = useState(editing.at), [text, setText] = useState(at ? now(at.e, at.l) : ''), [before] = useState(text);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   if (!at) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const { e, m, l, all } = at, one = all.length === 1, empty = !text.trim();
-  const done = () => { if (empty) return; buzz(); write(e, l, text); if (one) send(e.id, decision(e, all), { ask: m.ask }); close(); };
+  const done = () => { if (empty) return; buzz(); write(e, l, text); if (one && (Date.now() / 1000 - m.at > 86_400 || chats[e.id]?.some((x) => !x.card && x.ask === m.ask && x.status !== 'failed')))  { Alert.alert('ما انرسلت', 'هذي البطاقة انقفلت: جاوبت عليها من جهاز ثاني، أو انتهى وقتها.'); return close(); } if (one) send(e.id, decision(e, all), { ask: m.ask }); close(); };
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ flex: 1, paddingTop: inset.top + 8, paddingHorizontal: 16, paddingBottom: Math.max(inset.bottom, 12), gap: 14 }}>

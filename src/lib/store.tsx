@@ -4,13 +4,16 @@ import { AppState } from 'react-native';
 import * as api from './api';
 import type { Message } from './api';
 import { desk, DESK, HERE } from './desk';
-import { demo, demoJobs, demoWorks } from './demo';
+import { demo, demoJobs, demoPlan, demoShop, demoWorks } from './demo';
 import { EMPLOYEES, type EmpId } from './employees';
 import * as letters from './letters';
 import type { Photo } from './photo';
 import { flat } from './rich';
 import { drafted, drafts, files as held, stash, unstash } from './share';
 import { ping } from './ping';
+import * as plan from './plan';
+import * as shop from './shop';
+import { usePlanNear } from './plan-near';
 import * as together from './together';
 import * as SecureStore from './vault';
 import { EMPTY, type Fill } from './form';
@@ -21,7 +24,7 @@ import native, { FILES, FULL, MORE } from '@modules/employee-call';
 type Chats = Partial<Record<EmpId, Message[]>>;
 type Box = { rev: number; chats: Chats; jobs?: Jobs; works?: Works; fills?: Record<string, Fill> };
 
-const notes = () => ({ ...stash(), letters: letters.stash(), shared: together.stash() });
+const notes = () => ({ ...stash(), letters: letters.stash(), shared: together.stash(), plan: plan.stash(), shop: shop.stash() });
 
 type Extra = { files?: { id: string; name?: string }[]; quote?: api.Quote; ask?: string; again?: string };
 type Seen = Partial<Record<EmpId, number>>;
@@ -123,7 +126,7 @@ function opened(text: string): Box | undefined {
     for (const [e, list] of Object.entries(b.chats)) b.chats[e as EmpId] = list!.filter((m) => !api.copied(m));
     for (const list of Object.values(b.chats)) for (const m of list!) if (m.status === 'sending' || m.status === 'waiting') m.status = !m.ask && Date.now() / 1000 - m.at < 86_400 ? 'waiting' : 'failed';
     if (!(b.rev > 0)) return undefined;
-    try { unstash(n); letters.unstash(n?.letters); together.unstash(n?.shared); } catch {  }
+    try { unstash(n); letters.unstash(n?.letters); together.unstash(n?.shared); plan.unstash(n?.plan); shop.unstash(n?.shop); } catch {  }
     return b;
   } catch { return undefined; }
 }
@@ -139,7 +142,7 @@ function merge(chats: Chats, rows: api.Sync['messages']): Chats {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(api.DEMO);
+  const [ready, setReady] = useState(() => { if (api.DEMO) { demoPlan(); demoShop(); } return api.DEMO; });
   const [paired, setPaired] = useState(api.DEMO);
   const [online, setOnline] = useState(true);
   const [pc, setPc] = useState(true);
@@ -226,7 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const front = useRef(0), hushed = useRef(false);
   useEffect(() => { const s = AppState.addEventListener('change', (x) => { if (x === 'background') front.current = Infinity; else if (x === 'active' && front.current === Infinity) front.current = Date.now() / 1000; }); return () => s.remove(); }, []);
 
-  const arrived = useCallback((emp: EmpId, text: string, id: string, when: number, ask?: string, need?: boolean) => { if (when > front.current - 2) ping(emp, text, id, at.current, hushed.current, ask, need); }, []);
+  const arrived = useCallback((emp: EmpId, text: string, id: string, when: number, ask?: string, need?: boolean, picks?: string[]) => { if (when > front.current - 2) ping(emp, text, id, at.current, hushed.current, ask, need, picks); }, []);
 
   const seenRef = useRef(seen), laterRef = useRef(later);
   const keepSeen = useCallback((next: Seen) => { seenRef.current = next; setSeen(next); if (!api.DEMO) SecureStore.setItemAsync('seen', JSON.stringify(next), OPEN).catch(() => {}); }, []);
@@ -244,6 +247,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (kind === 'seen' && typeof v === 'number') { if (v > (old[emp] ?? 0)) { old[emp] = v; s = true; if (DESK) native?.read?.(emp); } }
       else if (kind === 'later') { l = true; const x = v as Later[EmpId] | null; if (x) after[emp] = x; else delete after[emp]; const m = x?.at && x.at * 1000 > Date.now() ? live.current.chats[emp]?.find((y) => y.id === x.id) : undefined; alarm(emp, m, x?.at); }
       else if (kind === 'draft') drafted(emp, typeof v === 'string' ? v : '');
+      else if (kind === 'fill' && id.startsWith('plan-')) plan.receive(id, v);
+      else if (kind === 'fill' && id === 'shop') shop.receive(v);
       else if (kind === 'fill' && v) fills[id] = v as Fill;
       else if (kind === 'brief' && typeof v === 'string') SecureStore.setItemAsync('brief', v).catch(() => {});
     }
@@ -255,6 +260,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const has = (k: string) => k in (r.state ?? {});
     for (const [emp, v] of Object.entries(old)) if (v !== r.state?.[`seen:${emp}`]) together.tell(`seen:${emp}`, v);
     for (const [emp, v] of Object.entries(after)) if (!has(`later:${emp}`)) together.tell(`later:${emp}`, v);
+    plan.offer(has);
     for (const [emp, t] of drafts) if (t.trim() && !has(together.draftKey(emp))) together.tell(together.draftKey(emp), t);
     SecureStore.getItemAsync('brief').then((v) => { if (v && !has('brief')) together.tell('brief', v); }).catch(() => {});
   }, [alarm, keepSeen, keepLater, setBox]);
@@ -319,15 +325,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           net.current = true; home.current = r.pc;
           setOnline(true); setPc(r.pc); setThinking(r.thinking);
 
-          if (!first) for (const m of new Map(news.filter((x) => x.from === 'emp' && x.call == null && !x.quiet).map((x) => [x.emp, x])).values()) { const x = { ...m, ...api.untag(m.text) }; arrived(m.emp, flat(api.gist(x)), m.id, m.at, x.card && !x.text.includes(letters.MARK) ? x.ask : undefined, !!x.need || !!x.card); }
+          if (!first) for (const m of new Map(news.filter((x) => x.from === 'emp' && x.call == null && !x.quiet).map((x) => [x.emp, x])).values()) { const x = { ...m, ...api.untag(m.text) }; arrived(m.emp, flat(api.gist(x)), m.id, m.at, x.card && !x.text.includes(letters.MARK) ? x.ask : undefined, !!x.need || !!x.card, x.need && !x.many && !x.form ? x.picks : undefined); }
           first = false;
           if (r.messages.length) setBox((b) => ({ ...b, rev: r.rev, chats: merge(b.chats, news), jobs: track(b.jobs, r.messages.filter((m) => !isStep(m))), works: collect(b.works, r.messages) }));
           join(r);
+          for (const m of r.messages) plan.fromTeam(m);
           flush();
           if (!r.rev) await wait(3000);
         } catch (e) {
           if (!on) return;
-          if (e instanceof api.AuthError) { await SecureStore.deleteItemAsync('token'); native?.unwatch(); native?.keep(null); together.forget(); setPaired(false); return; }
+          if (e instanceof api.AuthError) { await SecureStore.deleteItemAsync('token'); native?.unwatch(); native?.keep(null); together.forget(); plan.forget(); shop.forget(); setPaired(false); return; }
           if (wake?.signal.aborted) continue;
           net.current = false;
           if (++fails > 1) setOnline(false);
@@ -343,7 +350,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     await SecureStore.setItemAsync('token', token, OPEN);
     api.setToken(token);
-    rev.current = 0; together.forget();
+    rev.current = 0; together.forget(); plan.forget(); shop.forget();
 
     asked.current.clear(); lost.current.clear(); there.current.clear(); held.clear(); setPhotos({});
     setBox({ rev: 0, chats: {} });
@@ -351,7 +358,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [setBox]);
 
   const tryDemo = useCallback(() => {
-    api.setDemo();
+    api.setDemo(); demoPlan(); demoShop();
     setBox({ rev: 0, chats: demo(), jobs: demoJobs(), works: demoWorks() }); setSeen(allSeen()); setPaired(true);
   }, [setBox]);
 
@@ -390,10 +397,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setFill = useCallback((id: string, f: Fill) => { setBox((b) => ({ ...b, fills: { ...b.fills, [id]: f } })); if (!api.DEMO) together.tell(`fill:${id}`, f, 700); }, [setBox]);
 
   const markSeen = useCallback((emp: EmpId) => {
-    const last = live.current.chats[emp]?.at(-1)?.at ?? 0, was = seenRef.current[emp] ?? 0;
+    const last = live.current.chats[emp]?.findLast((m) => !m.status)?.at ?? 0, was = seenRef.current[emp] ?? 0;
     if (DESK) native?.read?.(emp);
-    if (was >= last && was > 0) return;
-    const at = Math.max(Date.now() / 1000, last);
+    if (was >= last) return;
+    const at = last;
     keepSeen({ ...seenRef.current, [emp]: at });
     if (!api.DEMO) together.tell(`seen:${emp}`, at);
   }, [keepSeen]);
@@ -413,10 +420,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [later, box, alarm, keepLater]);
 
-  const jobs = useCallback((emp: EmpId) => open(box.jobs?.[emp]), [box.jobs]);
+  const jobs = useCallback((emp: EmpId) => open(box.jobs?.[emp], box.works), [box.jobs, box.works]);
   const works = useMemo(() => box.works ?? {}, [box.works]);
   const work = useCallback((id: string) => box.works?.[id], [box.works]);
   const working = useCallback((emp: EmpId) => thinking.includes(emp) || jobs(emp).length > 0, [thinking, jobs]);
+  usePlanNear(paired, pc && online);
   const value = useMemo(() => ({ ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, fill, setFill, markSeen, later, park }), [ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, fill, setFill, markSeen, later, park]);
   return <Ctx value={value}>{children}</Ctx>;
 }

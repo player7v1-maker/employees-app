@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LABEL, useCall } from '@/lib/call';
@@ -10,6 +9,7 @@ import { Icon } from './icon';
 import { RoundButton } from './tap';
 import { Text } from './text';
 import { Pulse } from './working';
+import { goTo } from '@/lib/go';
 
 export function useSeconds(startedAt: number) {
   const [now, setNow] = useState(() => Date.now() / 1000);
@@ -26,7 +26,7 @@ export function CallBar({ top }: { top: number }) {
   return (
     <View style={{ paddingTop: top + 4, paddingHorizontal: 14, paddingBottom: 6 }}>
       <View style={{ backgroundColor: C.ink, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 8, paddingEnd: 8, minHeight: 60 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`ارجع لمكالمة ${e.name}`} onPress={() => router.push(`/chat/${e.id}`)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 60, paddingStart: 20, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.7 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`ارجع لمكالمة ${e.name}`} onPress={() => goTo(`/chat/${e.id}`)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 60, paddingStart: 20, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.7 : 1 })}>
           <Pulse size={9} />
           <Text numberOfLines={1} style={{ color: C.onInk, fontSize: 16, lineHeight: 26, fontWeight: '700', flexShrink: 1 }}>{e.name}</Text>
           <Text numberOfLines={1} style={{ color: C.dim, fontSize: 14, lineHeight: 23, fontVariant: ['tabular-nums'] }}>{call.startedAt ? `${length(s)}  ${call.muted ? 'مكتوم' : LABEL[call.state]}` : LABEL[call.state]}</Text>

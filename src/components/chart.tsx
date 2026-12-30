@@ -9,7 +9,7 @@ import { Text } from './text';
 
 const H = 96, TAG = 62;
 
-const sign = (s: string) => s.replace(/[-+]\d[\d,.]*%?|\d[\d,.]*%/g, '\u2066$&\u2069');
+const sign = (s: string) => s.replace(/(?<![\d%])[-+]\d[\d,.]*%?|\d[\d,.]*%/g, '\u2066$&\u2069');
 
 function LineChart({ points }: { points: Point[] }) {
   const [w, setW] = useState(0), n = points.length, cell = w / n;

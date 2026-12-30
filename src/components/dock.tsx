@@ -12,7 +12,7 @@ import { buzz } from './tap';
 import { Text } from './text';
 import { WaveLine } from './wave';
 
-export function Dock({ e, tip }: { e: Employee; tip?: string }) {
+export function Dock({ e, tip, compact }: { e: Employee; tip?: string; compact?: boolean }) {
   const { call, wave, sendNow, hold, hush, mute } = useCall();
   const [sent, setSent] = useState(false), [holding, setHolding] = useState(false), [note, setNote] = useState(''), [idle, setIdle] = useState(false);
   const now = call.state, muted = !!call.muted && now === 'listening' && !holding, unsent = !!call.unsent && !call.hearing;
@@ -59,7 +59,7 @@ export function Dock({ e, tip }: { e: Employee; tip?: string }) {
   const [label, icon, hint]: [string, IconName, string] = muted ? ['افتحه', 'mic', 'فك الكتم'] : his ? ['قاطعه', 'hand', `سكّت ${e.name} ويسمعك`] : unsent ? ['أعده', 'up', 'أعد إرسال كلامك'] : ['أرسل', 'up', 'أرسل كلامك الحين'];
   const bright = live || muted || (unsent && mine);
 
-  const { width: w, height: h } = useRoom(), width = w - 28, height = h < 700 ? 44 : 56;
+  const { width: w, height: h } = useRoom(), width = w - 28, height = compact ? 26 : h < 700 ? 64 : 104;
   const grow = useSharedValue(1);
   useEffect(() => { grow.value = withSpring(holding ? 1.02 : 1, { damping: 14, stiffness: 260 }); }, [holding, grow]);
   const body = useAnimatedStyle(() => ({ transform: [{ scale: grow.value }] }));
@@ -70,7 +70,7 @@ export function Dock({ e, tip }: { e: Employee; tip?: string }) {
       <Pressable accessible={now !== 'thinking'} accessibilityRole="button" accessibilityLabel={busy || held || (his && !FULL) ? text : hint} accessibilityHint={FULL ? 'ضغطة مطولة: تتكلم براحتك، وأول ما تفك ينرسل' : undefined} accessibilityLiveRegion="polite" delayLongPress={260} pressRetentionOffset={400}
         onPress={tap} onLongPress={() => press(true)} onPressOut={() => press(false)}
         style={({ pressed }) => ({ backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', opacity: pressed && !holding ? 0.9 : 1 })}>
-        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingStart: 20, paddingEnd: 12, paddingTop: 10, paddingBottom: 4 }}>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: compact ? 48 : 64, paddingStart: 20, paddingEnd: 12, paddingTop: compact ? 6 : 10, paddingBottom: compact ? 0 : 4 }}>
           <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: unsent && mine && !note ? C.alertInk : C.onInk, fontSize: 15, lineHeight: 25, writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text></View>
           {now === 'thinking' && !holding ? FULL && (
             <Animated.View key="stop" entering={FadeIn.delay(700).duration(200)} exiting={FadeOut.duration(80)}>
@@ -83,7 +83,7 @@ export function Dock({ e, tip }: { e: Employee; tip?: string }) {
             </Animated.View>
           ) : null}
         </View>
-        <View pointerEvents="none" style={{ paddingBottom: 10 }}><WaveLine wave={wave} busy={busy} lit={live || his} width={width} height={height} /></View>
+        <View pointerEvents="none" style={{ paddingBottom: compact ? 6 : 10 }}><WaveLine wave={wave} busy={busy} lit={live || his} width={width} height={height} /></View>
       </Pressable>
     </Animated.View>
   );

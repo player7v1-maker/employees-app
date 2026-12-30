@@ -8,6 +8,7 @@ import { answer, script, type Step } from './demo-call';
 import { employee, type EmpId } from './employees';
 import { useStore } from './store';
 
+const LOUD = String.fromCodePoint(0xe0026);
 const IDLE: CallEvent = { state: 'idle', emp: '', startedAt: 0, muted: false, speaker: false, heard: '', saying: '', error: '' };
 
 export const BARS = 30;
@@ -54,7 +55,15 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const same = useRef(false);
   const order = useRef(0);
   const owed = useRef('');
-  const { send } = useStore(), post = useRef(send);
+  const { send, chats } = useStore(), post = useRef(send);
+
+  const loudSeen = useRef(new Set<string>()), loudOwed = useRef<string[]>([]);
+  const speakLoud = useCallback(() => {
+    const c = last.current;
+    if (c.state !== 'listening' || c.hearing || owed.current || !loudOwed.current.length || fake() || !native?.tell) return;
+    const text = loudOwed.current.join('\n'); loudOwed.current = [];
+    setTimeout(() => native?.tell(LOUD + text, null).catch(() => {}), 0);
+  }, []);
   useEffect(() => { post.current = send; }, [send]);
   const typed = useRef('');
 
@@ -100,12 +109,24 @@ export function CallProvider({ children }: { children: ReactNode }) {
     });
     if (c.heard && c.heard !== p.heard) say('me', mine.text, mine.photo, mine.name);
     if (!c.saying) same.current = false;
-    else if (c.saying !== p.saying) { say('emp', said.text); same.current = true; }
+    else if (c.saying !== p.saying && !said.loud) { say('emp', said.text); same.current = true; }
     if (c.state !== 'speaking') talk.value = withTiming(0, { duration: 120 });
     if (c.state !== p.state) { bars.current = FLAT; wave.value = FLAT; }
     if (c.state !== 'thinking' || c.saying) typed.current = '';
     if (owed.current && (c.state === 'listening' || c.state === 'idle')) { const text = owed.current; owed.current = ''; const to = p.emp as EmpId; if (c.state === 'listening') setTimeout(() => native?.tell(text, null).catch(() => {}), 0); else if (employee(to)) setTimeout(() => post.current(to, text), 0); }
-  }, [talk, wave, calm]);
+    if (c.state === 'idle') { loudOwed.current = []; loudSeen.current.clear(); } else speakLoud();
+  }, [talk, wave, calm, speakLoud]);
+  useEffect(() => {
+    const c = last.current;
+    if (c.state === 'idle' || !c.startedAt || fake()) return;
+    const emp = (who.current || c.emp) as EmpId;
+    for (const m of chats[emp] ?? []) {
+      if (m.from !== 'emp' || m.call != null || m.quiet || m.at < c.startedAt - 1 || loudSeen.current.has(m.id)) continue;
+      loudSeen.current.add(m.id);
+      if (m.loud && /\p{L}/u.test(m.text)) loudOwed.current.push(m.text);
+    }
+    speakLoud();
+  }, [chats, call.state, call.emp, speakLoud]);
 
   useEffect(() => {
     if (!native) return;
@@ -165,6 +186,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
   }, [begin]);
   useEffect(() => { hangUp.current = () => { if (fake()) apply(IDLE); else native!.end(); }; }, [apply]);
   const patch = useCallback((c: Partial<CallEvent>) => apply({ ...last.current, ...c }), [apply]);
+
+  const later = useCallback((text: string, file?: { id: string; name?: string }) => { const to = (who.current || last.current.emp) as EmpId; if (employee(to)) post.current(to, text, file ? { files: [file] } : undefined); }, []);
   const act = useMemo(() => ({
     end: () => { setDialing(''); if (last.current.state === 'idle') { order.current++; starting.current = null; } hangUp.current(); },
     mute: (on: boolean) => { if (fake()) patch({ muted: on, hearing: false }); else native!.setMuted(on); },
@@ -175,15 +198,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
     manual: (on: boolean) => { if (!fake()) native!.setManual(on); else patch({ manual: on }); },
     tell: async (text: string, file?: { id: string; name?: string }) => {
       const all = file ? text : [typed.current, text].filter(Boolean).join('\n');
+      const off = () => last.current.state === 'idle' || (!!file && /held|connecting/.test(last.current.state));
+      if (off()) return later(text, file);
       if (fake()) play(answer(file ? withFile(file, text) : all));
       else if (file?.name) {
-        await native!.sendFile(BASE, getToken(), last.current.emp, file.id);
-        await native!.tell(withFile(file, text), null);
+        try { await native!.sendFile(BASE, getToken(), last.current.emp, file.id); if (off()) return later(text, file); await native!.tell(withFile(file, text), null); } catch (x) { if (off()) return later(text, file); throw x; }
       } else if (!file && /held|connecting/.test(last.current.state)) { owed.current = [owed.current, text].filter(Boolean).join('\n'); return; }
-      else native!.tell(all, file?.id ?? null).catch(() => {});
+      else native!.tell(all, file?.id ?? null).catch(() => later(text, file));
       if (!file) setTimeout(() => { if (last.current.state === 'thinking' && !last.current.saying) typed.current = all; }, 60);
     },
-  }), [apply, patch, jump, play, nudge]);
+  }), [apply, patch, jump, play, nudge, later]);
 
   const dial = useCallback((id: EmpId, read?: Message) => {
     const idle = last.current.state === 'idle', there = at.current === `/chat/${id}` || (!idle && at.current === `/chat/${last.current.emp}`);

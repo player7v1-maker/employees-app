@@ -2,6 +2,7 @@ import { chart, CHART, type Chart } from './chart';
 import { bare, form, FORM, type Form } from './form';
 import { desk } from './desk';
 import { employee, type EmpId } from './employees';
+import { human } from './plan';
 import type { Shared } from './together';
 
 export type Message = {
@@ -17,6 +18,7 @@ export type Message = {
   name?: string;
   ask?: string;
   card?: boolean;
+  loud?: boolean;
   more?: boolean;
   quiet?: boolean;
   picks?: string[];
@@ -73,7 +75,7 @@ const post = <T,>(path: string, body: object) => req<T>(path, { method: 'POST', 
 export const hide = (s: string) => [...s].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
 
 export const HINT = 'رد بـ«موافق» أو «لا».';
-type Tags = Pick<Message, 'text' | 'to' | 'photo' | 'name' | 'ask' | 'card' | 'picks' | 'many' | 'links' | 'charts' | 'form' | 'extra' | 'quote' | 'more'> & { bye?: boolean };
+type Tags = Pick<Message, 'text' | 'to' | 'photo' | 'name' | 'ask' | 'card' | 'picks' | 'many' | 'links' | 'charts' | 'form' | 'extra' | 'quote' | 'more' | 'loud'> & { bye?: boolean };
 
 const QUOTE = /^↪️ رد على (كلامك|كلامي): «([^\n]*)»\n?/u, EXTRA = /\n🖇️ ([\u{e0061}-\u{e007a}]+)(?:📷|📎 ([^\n]+))/gu;
 const letters = (s: string) => [...s].map((c) => String.fromCharCode(c.codePointAt(0)! - 0xe0000)).join('');
@@ -84,9 +86,9 @@ export function untag(raw: string, mine = false): Tags {
   return { ...t, ...(extra.length && { extra }), ...(q && { text: t.text.slice(q[0].length), quote: { text: q[2], ...(q[1] === 'كلامي' && { mine: true }) } }) };
 }
 function read(raw: string, mine: boolean): Tags {
-  let tag = '', ask = '', text = '', bye = false, on = false;
-  for (const c of raw) { const n = c.codePointAt(0)! - 0xe0000; if (n > 96 && n < 123) tag += String.fromCharCode(n); else if (n > 47 && n < 58) ask += String.fromCharCode(n); else if (n === 0x23) bye = true; else if (n === 0x25) on = true; else text += c; }
-  const more: Partial<Tags> = { ...(ask && { ask }), ...(bye && { bye }), ...(on && { more: true }) };
+  let tag = '', ask = '', text = '', bye = false, on = false, loud = false;
+  for (const c of raw) { const n = c.codePointAt(0)! - 0xe0000; if (n > 96 && n < 123) tag += String.fromCharCode(n); else if (n > 47 && n < 58) ask += String.fromCharCode(n); else if (n === 0x23) bye = true; else if (n === 0x25) on = true; else if (n === 0x26) loud = true; else text += c; }
+  const more: Partial<Tags> = { ...(ask && { ask }), ...(bye && { bye }), ...(on && { more: true }), ...(loud && { loud }) };
   if (ask && text.trimEnd().endsWith(HINT)) { more.card = true; text = text.trimEnd().slice(0, -HINT.length).trimEnd(); }
   for (let p; !mine && (p = text.match(/(?:^|\n)(↩️|☑️|🔘) ([^\n]+)\s*$/u)); text = text.slice(0, p.index).trimEnd()) {
     const all = p[2].split('|').map((x) => x.trim()).filter(Boolean);
@@ -98,6 +100,7 @@ function read(raw: string, mine: boolean): Tags {
   }
   const lines = text.split('\n'), charts = mine ? [] : lines.flatMap((l) => (CHART.test(l) ? chart(l) ?? [] : []));
   if (charts.length) { more.charts = charts; text = lines.filter((l) => !CHART.test(l) || !chart(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }
+  if (!mine && text.includes('🗓️ ')) text = text.split('\n').map((l) => human(l.trim()) ?? l).join('\n');
   const ask4 = mine ? undefined : text.split('\n').find((l) => FORM.test(l)), list = ask4 && form(ask4);
   if (list) { more.form = list; text = text.replace(ask4, '').replace(/\n{3,}/g, '\n\n').trim(); }
   if (!tag) return { text, ...more };
@@ -146,6 +149,15 @@ export const getPhoto = (id: string) => album(async () => {
 });
 
 export const hello = (version: string) => album(() => req(`/api/turn?emp=album&hello=0`, { method: 'POST', body: `APP\n${version}` }, 15_000)).then(() => {}, () => {});
+
+export const planned = (text: string) => album(() => req(`/api/turn?emp=album&hello=0`, { method: 'POST', body: `APP\nPLAN ${text}` }, 15_000));
+
+export const getShop = () => album(async () => {
+  const { id } = await req<{ id: string }>('/api/turn?emp=album&hello=0', { method: 'POST', body: 'APP\nSHOP' }, 15_000);
+  const { events } = await req<{ events: { type: string; text?: string }[] }>(`/api/events?id=${id}&after=0`, {}, 60_000);
+  if (events[0]?.type !== 'done') throw new Error(events[0]?.text || 'ما وصلت الأرقام');
+  return events[0].text ?? '';
+});
 
 export async function brief(at: string) {
   if (DEMO) return;
