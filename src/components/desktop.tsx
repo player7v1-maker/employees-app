@@ -1,3 +1,4 @@
+import { Sky } from '@/components/sky';
 import { router, usePathname } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -14,7 +15,7 @@ import { flat } from '@/lib/rich';
 import { around, search, whole } from '@/lib/search';
 import { add, files as held, offer } from '@/lib/share';
 import { useDesk, useStore, visible } from '@/lib/store';
-import { C } from '@/lib/theme';
+import { C, WHO } from '@/lib/theme';
 import { length, short } from '@/lib/time';
 import { Permit } from './ask';
 import { useSeconds } from './call-bar';
@@ -35,14 +36,14 @@ const here = (path: string) => employee(/^\/chat\/([a-z]+)/.exec(path)?.[1] ?? '
 
 const go = (path: string, now: string) => { if (path === now) { if (path !== '/') command('focus'); return; } if (router.canDismiss()) router.dismissAll(); if (path !== '/') router.push(path as '/'); };
 
-export const SAND = '#E9E8E4';
-const lit = (on: boolean, hovered?: boolean, pressed?: boolean) => ({ backgroundColor: on ? C.ink : hovered ? 'rgba(19,19,19,0.06)' : undefined, opacity: pressed ? 0.7 : 1 });
+export const SAND = C.side;
+const lit = (on: boolean, hovered?: boolean, pressed?: boolean) => ({ backgroundColor: on ? C.solid : hovered ? 'rgba(38,30,48,0.06)' : undefined, opacity: pressed ? 0.7 : 1 });
 type Press = { pressed: boolean; hovered?: boolean };
 
 if (desk && typeof document !== 'undefined') {
   const s = document.createElement('style');
   s.textContent = `[data-drag]{-webkit-app-region:drag}[data-tap]{-webkit-app-region:no-drag}textarea{field-sizing:content}html,body{overflow:hidden;background:${C.bg}}
-input::placeholder{overflow:visible!important}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}::-webkit-scrollbar-thumb{background:transparent;border-radius:5px;border:3px solid transparent;background-clip:content-box}*:hover::-webkit-scrollbar-thumb{background-color:#b5b4ae}::-webkit-scrollbar-thumb:hover{border-width:2px}:focus-visible{outline:2px solid ${C.red};outline-offset:2px}input:focus,textarea:focus{outline:none}::selection{background:#e9b7b4}
+input::placeholder{overflow:visible!important}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}::-webkit-scrollbar-thumb{background:transparent;border-radius:5px;border:3px solid transparent;background-clip:content-box}*:hover::-webkit-scrollbar-thumb{background-color:#c3bdca}::-webkit-scrollbar-thumb:hover{border-width:2px}:focus-visible{outline:2px solid ${C.live};outline-offset:2px}input:focus,textarea:focus{outline:none}::selection{background:#d9cdfb}
 [role=button],[role=menuitem]{transition:background-color .12s ease-out,opacity .12s ease-out}[role=button]:not([aria-disabled=true]):hover{box-shadow:inset 0 0 0 999px rgba(127,127,127,.13)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
   document.head.append(s);
@@ -57,16 +58,16 @@ function Person({ e, n, now, path, boss }: { e: Employee; n: number; now: boolea
   const row = (
     <Pressable ref={ref} accessibilityRole="button" accessibilityState={{ selected: now }} accessibilityLabel={`${e.name}، ${wants ? 'ينتظرك، ' : ''}${news ? `${news} جديدة، ` : ''}${text}`} onPress={() => go(`/chat/${e.id}`, path)}
       style={({ pressed, hovered }: Press) => [{ flex: boss ? 1 : undefined, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 9, height: boss ? 62 : 58, borderRadius: boss ? 18 : 16 }, lit(now && !boss, hovered && !now, pressed)]}>
-      <Mark id={e.id} size={boss ? 44 : 40} on={line} flip={now} />
+      <Mark id={e.id} size={boss ? 46 : 42} on={line || works} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Text numberOfLines={1} style={{ flex: 1, color: now ? C.onInk : C.text, fontSize: 14.5, lineHeight: 24, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text>{!!last && <Text style={{ color: now ? C.dim : news || wants ? C.text : C.sub, fontSize: 11.5, lineHeight: 20, fontVariant: ['tabular-nums'] }}>{short(last.at)}</Text>}</View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{works && <Pulse size={6} />}<Text numberOfLines={1} style={{ flex: 1, color: now ? C.dim : news || wants || works ? C.text : C.sub, fontSize: 12.5, lineHeight: 21, fontWeight: news || wants ? '500' : '400', writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text>
-          {wants ? <Waits /> : news ? <Count n={news} /> : now || boss ? null : <Text style={{ color: '#6F6E69', fontSize: 11, lineHeight: 18 }}>{`Ctrl ${n}`}</Text>}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Text numberOfLines={1} style={{ flex: 1, color: C.text, fontSize: 14.5, lineHeight: 24, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text>{!!last && <Text style={{ color: news || wants ? C.text : C.sub, fontSize: 11.5, lineHeight: 20, fontVariant: ['tabular-nums'] }}>{short(last.at)}</Text>}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{works && <Pulse size={6} color={WHO[e.id].b} />}<Text numberOfLines={1} style={{ flex: 1, color: news || wants || works ? C.text : C.sub, fontSize: 12.5, lineHeight: 21, fontWeight: news || wants ? '500' : '400', writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text>
+          {wants ? <Waits /> : news ? <Count n={news} /> : now || boss ? null : <Text style={{ color: C.sub, fontSize: 11, lineHeight: 18 }}>{`Ctrl ${n}`}</Text>}</View>
       </View>
     </Pressable>
   );
   if (!boss) return row;
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 22, backgroundColor: now ? C.ink : C.card }}>{row}<RoundButton label={line ? `أنهِ مكالمة ${e.name}` : `اتصل ب${e.name} الحين`} size={42} onPress={() => { if (line) native?.end(); else dial(e.id); }}><Icon name={line ? 'hangup' : 'phone'} size={19} color={line ? (now ? C.alertInk : C.alert) : now ? C.onInk : C.text} /></RoundButton></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, padding: 4, borderRadius: 22, backgroundColor: now ? C.solid : C.card }}>{row}<RoundButton label={line ? `أنهِ مكالمة ${e.name}` : `اتصل ب${e.name} الحين`} size={42} onPress={() => { if (line) native?.end(); else dial(e.id); }}><Icon name={line ? 'hangup' : 'phone'} size={19} color={line ? C.alert : C.text} /></RoundButton></View>;
 }
 
 function OnLine({ path }: { path: string }) {
@@ -90,12 +91,12 @@ function Side({ path, edge }: { path: string; edge: number }) {
       <Person boss e={EMPLOYEES[0]} n={1} now={now === EMPLOYEES[0]} path={path} />
       <View style={{ gap: 2 }}>{pages.map(([to, name, icon, n]) => { const on = path === to; return (
         <Pressable key={to} accessibilityRole="menuitem" accessibilityState={{ selected: on }} onPress={() => go(to, path)} style={({ pressed, hovered }: Press) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 40, borderRadius: 13, paddingHorizontal: 12 }, lit(on, hovered, pressed)]}>
-          <Icon name={icon} size={19} color={on ? C.onInk : C.text} /><Text style={{ flex: 1, color: on ? C.onInk : C.text, fontSize: 14, lineHeight: 23, fontWeight: on ? '700' : '500', textAlign: 'right' }}>{name}</Text>{n > 0 && <Text style={{ color: to === '/' ? (on ? C.alertInk : C.alert) : on ? C.dim : C.sub, fontSize: 13, lineHeight: 21, fontWeight: '700' }}>{n}</Text>}
+          <Icon name={icon} size={19} color={C.text} /><Text style={{ flex: 1, color: C.text, fontSize: 14, lineHeight: 23, fontWeight: on ? '700' : '500', textAlign: 'right' }}>{name}</Text>{n > 0 && <Text style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '700' }}>{n}</Text>}
         </Pressable>); })}</View>
-      <View style={{ height: 1, backgroundColor: '#D3D2CC', marginHorizontal: 10 }} />
+      <View style={{ height: 1, backgroundColor: C.line, marginHorizontal: 10 }} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>{EMPLOYEES.slice(1).map((e, i) => <Person key={e.id} e={e} n={i + 2} now={now === e} path={path} />)}</ScrollView>
       <OnLine path={path} />
-      <View style={{ flexDirection: 'row', gap: 6 }}>{tools.map(([label, icon, f, on]) => <Pressable key={icon} accessibilityRole="menuitem" accessibilityState={{ selected: on }} onPress={f} style={({ pressed, hovered }: Press) => [{ flex: 1, height: 42, borderRadius: 13, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }, lit(on, hovered, pressed)]}><Icon name={icon} size={19} color={on ? C.onInk : C.text} /><Text style={{ color: on ? C.onInk : C.text, fontSize: 13.5, lineHeight: 22, fontWeight: '500' }}>{label}</Text></Pressable>)}</View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>{tools.map(([label, icon, f, on]) => <Pressable key={icon} accessibilityRole="menuitem" accessibilityState={{ selected: on }} onPress={f} style={({ pressed, hovered }: Press) => [{ flex: 1, height: 42, borderRadius: 24, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }, lit(on, hovered, pressed)]}><Icon name={icon} size={19} color={C.text} /><Text style={{ color: C.text, fontSize: 13.5, lineHeight: 22, fontWeight: '500' }}>{label}</Text></Pressable>)}</View>
     </View>
   );
 }
@@ -111,7 +112,7 @@ function Panel({ e }: { e: Employee }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ flex: 1, color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '700', textAlign: 'right' }}>{e.role}</Text><RoundButton label="أخفِ اللوحة (Ctrl I)" size={36} onPress={() => togglePanel()}><Icon name="x" size={16} color={C.sub} /></RoundButton></View>
       {want && <Card style={{ padding: 16 }}><Permit key={want.m.id} e={e} m={want.m} /></Card>}
       {queue.length > 0 && <Part title="يشتغل عليه"><Steps jobs={queue} wide /></Part>}
-      <Part title="اسأله بضغطة">{e.asks.map(([label, text]) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={text} onPress={() => { if (on) tell(text); else send(e.id, text); }} style={({ pressed, hovered }: Press) => ({ minHeight: 42, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', backgroundColor: hovered ? '#fff' : C.card, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: C.text, fontSize: 13.5, lineHeight: 22, fontWeight: '500', textAlign: 'right' }}>{label}</Text></Pressable>)}</Part>
+      <Part title="اسأله بضغطة">{e.asks.map(([label, text]) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={text} onPress={() => { if (on) tell(text); else send(e.id, text); }} style={({ pressed, hovered }: Press) => ({ minHeight: 42, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', backgroundColor: hovered ? C.solid : C.card, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: C.text, fontSize: 13.5, lineHeight: 22, fontWeight: '500', textAlign: 'right' }}>{label}</Text></Pressable>)}</Part>
       {(pics.length > 0 || docs.length > 0) && <Part title="آخر ملفاتكم">
         {pics.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{pics.map((f) => <Thumb key={f.id} id={f.id} uri={photos[f.id]} size={90} />)}</View>}
         {docs.map((f) => <FileCard key={f.id} name={f.name!} id={f.id} here={!!photos[f.id]} />)}
@@ -121,7 +122,7 @@ function Panel({ e }: { e: Employee }) {
   );
 }
 
-type Order = { key: string; name: string; note?: string; icon: IconName; run: () => void };
+type Order = { key: string; name: string; note?: string; icon: IconName | EmpId; run: () => void };
 function Palette({ path, close, help }: { path: string; close: () => void; help: () => void }) {
   const { chats } = useStore(), { dial, call, end, mute } = useCall(), [q, setQ] = useState(''), [spot, setAt] = useState(0), list = useRef<ComponentRef<typeof ScrollView>>(null), now = here(path);
   const orders = useMemo<Order[]>(() => {
@@ -151,7 +152,7 @@ function Palette({ path, close, help }: { path: string; close: () => void; help:
       <TextInput autoFocus value={q} onChangeText={setQ} onKeyPress={key as never} placeholder="ابحث في كلامك، أو اكتب اسم موظف أو أمر" placeholderTextColor={C.sub} accessibilityLabel="ابحث أو نفّذ أمر" style={{ height: 58, paddingHorizontal: 20, color: C.text, fontSize: 17, lineHeight: 30, outlineStyle: 'none' as 'solid', textAlign: 'right', writingDirection: 'rtl' }} />
       <View style={{ height: 1, backgroundColor: C.line }} />
       <ScrollView ref={list} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 8 }}>
-        {orders.map((o, i) => <Pressable key={o.key} accessibilityRole="menuitem" accessibilityState={{ selected: i === at }} {...{ onPointerMove: () => { if (i !== at) setAt(i); } } } onPress={() => run(o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, height: 50, borderRadius: 13, paddingHorizontal: 14, backgroundColor: i === at ? C.ink : undefined }}><Icon name={o.icon} size={19} color={i === at ? C.onInk : C.text} /><Text numberOfLines={1} style={{ flex: 1, color: i === at ? C.onInk : C.text, fontSize: 14.5, lineHeight: 24, fontWeight: '500', writingDirection: 'rtl', textAlign: 'right' }}>{o.name}</Text>{!!o.note && <Text numberOfLines={1} style={{ maxWidth: 170, color: i === at ? C.dim : C.sub, fontSize: 12.5, lineHeight: 21 }}>{o.note}</Text>}</Pressable>)}
+        {orders.map((o, i) => <Pressable key={o.key} accessibilityRole="menuitem" accessibilityState={{ selected: i === at }} {...{ onPointerMove: () => { if (i !== at) setAt(i); } } } onPress={() => run(o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, height: 50, borderRadius: 27, paddingHorizontal: 14, backgroundColor: i === at ? C.wash : undefined }}>{o.icon in WHO ? <Mark id={o.icon as EmpId} size={26} /> : <Icon name={o.icon as IconName} size={19} color={C.text} />}<Text numberOfLines={1} style={{ flex: 1, color: C.text, fontSize: 14.5, lineHeight: 24, fontWeight: '500', writingDirection: 'rtl', textAlign: 'right' }}>{o.name}</Text>{!!o.note && <Text numberOfLines={1} style={{ maxWidth: 170, color: C.sub, fontSize: 12.5, lineHeight: 21 }}>{o.note}</Text>}</Pressable>)}
         {!orders.length && <Text style={{ color: C.sub, fontSize: 14.5, lineHeight: 24, textAlign: 'center', padding: 24 }}>ما لقيت شي بهالكلام</Text>}
       </ScrollView>
     </Sheet>
@@ -161,8 +162,8 @@ function Palette({ path, close, help }: { path: string; close: () => void; help:
 function Sheet({ children, close, width, top }: { children: ReactNode; close: () => void; width: number; top?: boolean }) {
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, zIndex: 20, alignItems: 'center', justifyContent: top ? 'flex-start' : 'center', paddingTop: top ? 90 : 0, padding: 20 }}>
-      <Pressable accessibilityLabel="إغلاق" onPress={close} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(19,19,19,0.34)' }} />
-      <View style={{ width: '100%', maxWidth: width, maxHeight: '88%', backgroundColor: C.card, borderRadius: 22, overflow: 'hidden', boxShadow: '0 24px 70px rgba(0,0,0,0.35)' }}>{children}</View>
+      <Pressable accessibilityLabel="إغلاق" onPress={close} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(38,30,48,0.28)' }} />
+      <View style={{ width: '100%', maxWidth: width, maxHeight: '88%', backgroundColor: C.solid, borderRadius: 28, overflow: 'hidden', boxShadow: '0 24px 70px rgba(70,50,90,0.32)' }}>{children}</View>
     </View>
   );
 }
@@ -182,7 +183,7 @@ function Locked() {
   return (
     <View style={{ position: 'absolute', top: BAR, bottom: 0, start: 0, end: 0, zIndex: 40, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 20 }}>
       <Icon name="lock" size={54} color={C.text} /><Text style={{ color: C.text, fontSize: 18, lineHeight: 30, fontWeight: '700' }}>التطبيق مقفول</Text>
-      <Pressable accessibilityRole="button" disabled={busy} onPress={open} style={{ height: 50, borderRadius: 15, paddingHorizontal: 34, backgroundColor: C.ink, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}><Text style={{ color: C.onInk, fontSize: 15.5, lineHeight: 25, fontWeight: '700' }}>افتحه</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={open} style={{ height: 50, borderRadius: 27, paddingHorizontal: 34, backgroundColor: C.ink, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}><Text style={{ color: C.onInk, fontSize: 15.5, lineHeight: 25, fontWeight: '700' }}>افتحه</Text></Pressable>
     </View>
   );
 }
@@ -291,9 +292,9 @@ export function Desktop({ up, children }: { up: boolean; children: ReactNode }) 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, flexDirection: 'row' }}>
       {open1 && <Side path={path} edge={edge.start} />}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0 }}><Sky whole id={now?.id} />
       <View {...{ dataSet: { drag: '1' } }} style={{ height: BAR, flexDirection: 'row', alignItems: 'center', paddingStart: open1 ? 14 : edge.start, paddingEnd: edge.end, gap: 12 }}>
-        {open1 && <Pressable {...{ dataSet: { tap: '1' } }} accessibilityRole="search" accessibilityLabel="ابحث أو نفّذ أمر" onPress={() => setOpen('find')} style={({ hovered }: Press) => ({ position: 'absolute', start: '50%', marginStart: -170, width: 340, height: 28, borderRadius: 9, backgroundColor: hovered ? '#fff' : C.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 })}><Icon name="search" size={14} color={C.sub} /><Text style={{ flex: 1, color: C.sub, fontSize: 12.5, lineHeight: 20, textAlign: 'right' }}>ابحث أو نفّذ أمر</Text><Text style={{ color: C.sub, fontSize: 11.5, lineHeight: 19 }}>Ctrl K</Text></Pressable>}
+        {open1 && <Pressable {...{ dataSet: { tap: '1' } }} accessibilityRole="search" accessibilityLabel="ابحث أو نفّذ أمر" onPress={() => setOpen('find')} style={({ hovered }: Press) => ({ position: 'absolute', start: '50%', marginStart: -170, width: 340, height: 28, borderRadius: 9, backgroundColor: hovered ? C.solid : C.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 })}><Icon name="search" size={14} color={C.sub} /><Text style={{ flex: 1, color: C.sub, fontSize: 12.5, lineHeight: 20, textAlign: 'right' }}>ابحث أو نفّذ أمر</Text><Text style={{ color: C.sub, fontSize: 11.5, lineHeight: 19 }}>Ctrl K</Text></Pressable>}
         <View style={{ flex: 1 }} />
         {!!warn && <Text accessibilityRole="alert" style={{ color: C.alert, fontSize: 12.5, lineHeight: 21, fontWeight: '500' }}>{warn}</Text>}
         {update && <Pressable {...{ dataSet: { tap: '1' } }} accessibilityRole="button" onPress={() => { if (call.state !== 'idle') setNote('يتركب بعد ما تخلص مكالمتك.'); else desk!.updateNow(); }} style={{ height: 26, borderRadius: 9, backgroundColor: C.ink, paddingHorizontal: 12, justifyContent: 'center' }}><Text style={{ color: C.onInk, fontSize: 12, lineHeight: 20, fontWeight: '500' }}>فيه تحديث، ركّبه</Text></Pressable>}
@@ -306,7 +307,7 @@ export function Desktop({ up, children }: { up: boolean; children: ReactNode }) 
       </View>
       <Toast bottom={24} />
       {!!note && <View pointerEvents="none" style={{ position: 'absolute', bottom: 26, start: 0, end: 0, alignItems: 'center', zIndex: 30 }}><Text accessibilityRole="alert" style={{ backgroundColor: C.ink, color: C.onInk, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12, fontSize: 14, lineHeight: 23 }}>{note}</Text></View>}
-      {drop && !locked && <View pointerEvents="none" style={{ position: 'absolute', top: BAR, bottom: 0, start: 0, end: 0, zIndex: 25, padding: 18, backgroundColor: 'rgba(218,217,212,0.9)' }}><View style={{ flex: 1, borderRadius: 26, borderWidth: 2, borderStyle: 'dashed', borderColor: C.ink, alignItems: 'center', justifyContent: 'center', gap: 14 }}><Icon name="plus" size={44} color={C.text} /><Text style={{ color: C.text, fontSize: 20, lineHeight: 33, fontWeight: '700' }}>{now ? `اتركه هنا، ويروح ل${now.name}` : 'اتركه هنا، وتختار لمين'}</Text></View></View>}
+      {drop && !locked && <View pointerEvents="none" style={{ position: 'absolute', top: BAR, bottom: 0, start: 0, end: 0, zIndex: 25, padding: 18, backgroundColor: 'rgba(251,249,248,0.94)' }}><View style={{ flex: 1, borderRadius: 26, borderWidth: 2, borderStyle: 'dashed', borderColor: C.ink, alignItems: 'center', justifyContent: 'center', gap: 14 }}><Icon name="plus" size={44} color={C.text} /><Text style={{ color: C.text, fontSize: 20, lineHeight: 33, fontWeight: '700' }}>{now ? `اتركه هنا، ويروح ل${now.name}` : 'اتركه هنا، وتختار لمين'}</Text></View></View>}
       {open === 'find' && up && !locked && <Palette path={path} close={shut} help={help} />}
       {open === 'help' && <Help close={() => setOpen('')} />}
       {up && locked && <Locked />}

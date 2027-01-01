@@ -94,6 +94,9 @@ declare class EmployeeCall extends NativeModule<Events> {
   setDevice?(kind: 'mic' | 'speaker', id: string): Promise<void>;
 
   add?(file: Blob, name?: string): Promise<{ id: string; uri: string; name?: string }>;
+
+  speak?(emp: string, text: string): Promise<void>;
+  quiet?(): void;
 }
 const native = requireOptionalNativeModule<EmployeeCall>('EmployeeCall');
 export default native;

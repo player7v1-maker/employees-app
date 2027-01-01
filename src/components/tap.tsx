@@ -19,7 +19,7 @@ export function RoundButton({ label, value, onPress, color, size = 44, disabled,
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={value ? { text: value } : undefined} accessibilityState={{ disabled, selected }} disabled={disabled}
       onPress={() => { buzz(); onPress(); }} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} style={[{ width: size, height: size, borderRadius: size / 2 }, style]}>
-      <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : down ? 0.75 : 1, transform: [{ scale: down ? 0.92 : 1 }] }, SOFT]}>{children}</Animated.View>
+      <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : down ? 0.75 : 1, transform: [{ scale: down ? 0.95 : 1 }] }, SOFT]}>{children}</Animated.View>
     </Pressable>
   );
 }

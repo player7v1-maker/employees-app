@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Redirect } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import native from '@modules/employee-call';
+import { Sky } from '@/components/sky';
 import { Keys } from '@/components/desktop';
 import { Devices } from '@/components/devices';
 import { Head, Title } from '@/components/head';
@@ -15,7 +16,7 @@ import { pretty } from '@/lib/keys';
 import { C } from '@/lib/theme';
 import { clock, day } from '@/lib/time';
 
-const Box = ({ children }: { children: ReactNode }) => <View style={{ marginHorizontal: 20, borderRadius: 20, backgroundColor: C.card, paddingHorizontal: 18, paddingVertical: 6 }}>{children}</View>;
+const Box = ({ children }: { children: ReactNode }) => <View style={{ marginHorizontal: 20, borderRadius: 28, backgroundColor: C.card, paddingHorizontal: 18, paddingVertical: 6 }}>{children}</View>;
 function Line({ name, sub, children }: { name: string; sub?: string; children: ReactNode }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 8 }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '500', textAlign: 'right' }}>{name}</Text>{!!sub && <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, textAlign: 'right' }}>{sub}</Text>}</View>{children}</View>;
 }
@@ -34,7 +35,7 @@ export default function SettingsPage() {
   const choice = ({ kind, name }: { kind: 'mic' | 'speaker'; name: string }) => { const list = sound?.[kind === 'mic' ? 'mics' : 'speakers'] ?? [], now = list.find((d) => d.id === sound?.[kind]); return <Pressable accessibilityRole="button" onPress={() => pick(kind)}><Line name={name} sub={now?.name ?? 'المعتاد في ويندوز'}><Icon name="down" size={17} color={C.sub} /></Line></Pressable>; };
   const toggle = ({ k, on, name, sub }: { k: string; on: boolean; name: string; sub?: string }) => <Line name={name} sub={sub}><Switch label={name} value={on} onChange={(v) => change(k, v)} /></Line>;
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: C.page }}><Sky />
       <Head title="الإعدادات" />
       <ScrollView contentContainerStyle={{ paddingTop: 18, paddingBottom: 30, gap: 12 }}>
         <Title>الصوت</Title><Box>{choice({ kind: 'mic', name: 'المايك' })}{choice({ kind: 'speaker', name: 'السماعة' })}</Box>

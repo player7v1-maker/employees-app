@@ -11,7 +11,7 @@ import { Text } from './text';
 export function QuoteLine({ q, who, onPress, drop }: { q: Quote; who: string; onPress?: () => void; drop?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`رد على ${who}: ${q.text}`} disabled={!onPress} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ flexShrink: 1, flexGrow: drop ? 1 : 0, borderStartWidth: 3, borderColor: C.mine, paddingStart: 10, opacity: pressed ? 0.6 : 1 })}>
+      <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`رد على ${who}: ${q.text}`} disabled={!onPress} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ flexShrink: 1, flexGrow: drop ? 1 : 0, borderStartWidth: 3, borderColor: C.faint, paddingStart: 10, opacity: pressed ? 0.6 : 1 })}>
         <Text numberOfLines={1} style={{ color: C.text, fontSize: 13, lineHeight: 21, fontWeight: '500', textAlign: 'right' }}>{who}</Text>
         <Text numberOfLines={drop ? 1 : 2} style={{ color: C.sub, fontSize: 13, lineHeight: 21, writingDirection: 'rtl', textAlign: 'right' }}>{q.text}</Text>
       </Pressable>
@@ -34,11 +34,12 @@ function Pull({ onReply, children }: { onReply: () => void; children: ReactNode 
     onPanResponderRelease: (_, g) => { x.value = withSpring(0, { damping: 22, stiffness: 260 }); if (Math.abs(g.dx) > FAR) go.current(); },
     onPanResponderTerminate: () => { x.value = withSpring(0); },
   })).current;
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] })), icon = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.abs(x.value) / 36) }));
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] })), one = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (x.value - 14) / 26)) })), two = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (-x.value - 14) / 26)) }));
   return (
     <View {...pan.panHandlers}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, icon]}><Icon name="reply" size={20} color={C.alert} /><Icon name="reply" size={20} color={C.alert} /></Animated.View>
-      <Animated.View style={[{ backgroundColor: C.bg }, style]}>{children}</Animated.View>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, end: 0, justifyContent: 'center' }, one]}><Icon name="reply" size={20} color={C.live} /></Animated.View>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, start: 0, justifyContent: 'center' }, two]}><Icon name="reply" size={20} color={C.live} /></Animated.View>
+      <Animated.View style={style}>{children}</Animated.View>
     </View>
   );
 }

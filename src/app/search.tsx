@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
+import { Sky } from '@/components/sky';
 import { Text, TextInput } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Head } from '@/components/head';
@@ -22,7 +23,7 @@ function Row({ hit: { e, m }, q }: { hit: Hit; q: string }) {
       <Mark id={e.id} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><Text numberOfLines={1} style={{ flexShrink: 1, color: C.text, fontSize: 15.5, lineHeight: 26, fontWeight: '700' }}>{m.from === 'me' ? `أنت ل${e.name}` : e.name}</Text><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{short(m.at)}</Text></View>
-        <Text numberOfLines={2} style={{ color: C.sub, fontSize: 14, lineHeight: 24, writingDirection: 'rtl', textAlign: 'right' }}>{a}<Text style={{ color: C.text, backgroundColor: '#C4C2BB', fontWeight: '700' }}>{b}</Text>{c}</Text>
+        <Text numberOfLines={2} style={{ color: C.sub, fontSize: 14, lineHeight: 24, writingDirection: 'rtl', textAlign: 'right' }}>{a}<Text style={{ color: C.text, backgroundColor: C.mark, fontWeight: '700' }}>{b}</Text>{c}</Text>
       </View>
     </Pressable>
   );
@@ -34,11 +35,11 @@ export default function Search() {
   const [text, setText] = useState(''), q = useDeferredValue(text.trim());
   const hits = useMemo(() => search(chats, q), [chats, q]);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: C.page }}><Sky />
       <Head>
-        <View style={{ flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingStart: 15, backgroundColor: C.card, borderRadius: 17, borderCurve: 'continuous' }}>
+        <View style={{ flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', paddingStart: 15, backgroundColor: C.card, borderRadius: 27, borderCurve: 'continuous' }}>
           <Icon name="search" size={19} color={C.sub} />
-          <TextInput autoFocus value={text} onChangeText={setText} placeholder="ابحث في كلامك مع الفريق" placeholderTextColor={C.sub} accessibilityLabel="ابحث في كلامك مع الفريق" selectionColor={C.red} returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
+          <TextInput autoFocus value={text} onChangeText={setText} placeholder="ابحث في كلامك مع الفريق" placeholderTextColor={C.sub} accessibilityLabel="ابحث في كلامك مع الفريق" selectionColor={C.live} returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 0, color: C.text, fontSize: 15.5, paddingHorizontal: 11, textAlign: 'right', writingDirection: 'rtl' }} />
         </View>
       </Head>

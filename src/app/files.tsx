@@ -1,12 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { Sky } from '@/components/sky';
 import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Head, Title } from '@/components/head';
 import { Nav, useNav } from '@/components/nav';
 import { showFile, useFetch } from '@/components/file';
 import { Icon } from '@/components/icon';
+import { Mark } from '@/components/mark';
 import { Far, Thumb } from '@/components/photo';
 import { tock } from '@/components/tap';
 import { attached, DEMO, type Message } from '@/lib/api';
@@ -57,7 +59,7 @@ export default function Files() {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={`ملف ${m.name} ل${e.name}`} accessibilityHint={here ? 'يفتح الملف' : MORE && !DEMO ? 'يجيبه من جهازك ويفتحه' : 'يروح لرسالته'} onPress={() => (here ? showFile(m.photo!) : MORE && !DEMO ? get(m.photo!, m.name!) : go(file!))}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10, minHeight: 64, opacity: pressed ? 0.6 : 1 })}>
-        <View style={{ width: 46, height: 46, borderRadius: 14, borderCurve: 'continuous', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}><Icon name="doc" color={here ? C.text : C.sub} /></View>
+        <View style={{ width: 46, height: 46, borderRadius: 24, borderCurve: 'continuous', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}><Icon name="doc" color={here ? C.text : C.sub} /></View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={2} ellipsizeMode="middle" style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '500', textAlign: 'right' }}>{m.name}</Text>
           <Text numberOfLines={2} style={{ color: C.sub, fontSize: 13, lineHeight: 21, textAlign: 'right' }}>{`${e.name}، ${short(m.at)}${here ? '' : going === m.photo ? '، يوصل…' : MORE && !DEMO ? '، اضغط يوصلك' : '، مو محفوظ على هذا ' + HERE}`}</Text>
@@ -67,15 +69,15 @@ export default function Files() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: C.page }}><Sky />
       <Head title={one ? `أرشيف ${one.name}` : 'أرشيف الفريق'} />
       {team.length > 0 && <View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 }}>
         {[undefined, ...team].map((e) => {
           const on = who === (e?.id ?? '');
           return (
             <Pressable key={e?.id ?? 'all'} accessibilityRole="button" accessibilityLabel={e ? `أرشيف ${e.name}` : 'أرشيف الفريق كله'} accessibilityState={{ selected: on }} onPress={() => { tock(); setWho(e?.id ?? ''); }}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 16, backgroundColor: on ? C.ink : C.card, opacity: pressed && !on ? 0.6 : 1 })}>
-              {e && <Icon name={e.id} size={18} color={on ? C.onInk : C.text} />}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 24, borderCurve: 'continuous', paddingHorizontal: 16, backgroundColor: on ? C.ink : C.card, opacity: pressed && !on ? 0.6 : 1 })}>
+              {e && <Mark id={e.id} size={26} />}
               <Text style={{ color: on ? C.onInk : C.text, fontSize: 14, lineHeight: 23, fontWeight: '500' }}>{e?.name ?? 'الكل'}</Text>
             </Pressable>
           );

@@ -11,13 +11,14 @@ import { C } from '@/lib/theme';
 import { short } from '@/lib/time';
 import { Icon } from './icon';
 import { More, Title } from './head';
+import { Mark } from './mark';
 import { Link } from './plan';
 import { buzz, RoundButton } from './tap';
 import { Text } from './text';
 import { goTo } from '@/lib/go';
 
 type Press = { pressed: boolean; hovered?: boolean };
-const FAINT = '#C9C8C2', MID = '#9D9C98', SOFT = 'rgba(19,19,19,0.06)';
+const FAINT = C.faint, MID = C.mine, SOFT = 'rgba(38,30,48,0.06)';
 const ltr = (s: string) => `\u2066${s}\u2069`, num = (n: number) => ltr(Math.round(n).toLocaleString('en-US'));
 const many = (n: number, one: string, two: string, few: string, more = one) => (n === 1 ? one : n === 2 ? two : n > 2 && n < 11 ? `${n} ${few}` : `${n} ${more}`);
 const daysOf = (n: number) => (n <= 0 ? 'اليوم' : many(n, 'يوم', 'يومين', 'أيام', 'يوم')), after = (n: number) => (n <= 0 ? 'اليوم' : n === 1 ? 'بكرة' : `بعد ${daysOf(n)}`), orders = (n: number) => (n ? many(n, 'طلب واحد', 'طلبين', 'طلبات', 'طلب') : 'ولا طلب');
@@ -36,16 +37,16 @@ function Steady({ all, children, size = 13.5 }: { all: string[]; children: strin
     </View>
   );
 }
-const Big = ({ value, unit }: { value: string; unit: string }) => <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.text, fontSize: 34, lineHeight: 48, fontWeight: '700', textAlign: 'right' }}>{value}<Text style={{ color: C.sub, fontSize: 14, fontWeight: '400' }}>{`  ${unit}`}</Text></Text>;
+const Big = ({ value, unit }: { value: string; unit: string }) => <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.text, fontSize: 33, lineHeight: 50, fontWeight: '300', textAlign: 'right' }}>{value}<Text style={{ color: C.sub, fontSize: 14, fontWeight: '400' }}>{`  ${unit}`}</Text></Text>;
 
 function useAsk() { const { send } = useStore(); return (emp: EmpId, text: string) => { send(emp, text); goTo(`/chat/${emp}`); }; }
 
 function Tile({ title, ask, emp = 'basir', children, grow, base = 0 }: { title: string; ask?: string; emp?: EmpId; children: ReactNode; grow?: number; base?: number }) {
   const go = useAsk();
   return (
-    <View style={{ borderRadius: 24, borderCurve: 'continuous', backgroundColor: C.card, padding: 18, gap: 10, ...(grow ? { flexGrow: grow, flexShrink: 1, flexBasis: base, minWidth: 0 } : {}) }}>
+    <View style={{ borderRadius: 28, borderCurve: 'continuous', backgroundColor: C.card, padding: 18, gap: 10, ...(grow ? { flexGrow: grow, flexShrink: 1, flexBasis: base, minWidth: 0 } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><Text accessibilityRole="header" style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '700' }}>{title}</Text>
-        {!!ask && <Pressable accessibilityRole="button" accessibilityLabel={`اسأل ${employee(emp)!.name}: ${ask}`} hitSlop={12} onPress={() => { buzz(); go(emp, ask); }} style={({ pressed, hovered }: Press) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : hovered ? 1 : 0.85 })}><Icon name={emp} size={15} color={C.sub} /><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{`اسأل ${employee(emp)!.name}`}</Text></Pressable>}</View>
+        {!!ask && <Pressable accessibilityRole="button" accessibilityLabel={`اسأل ${employee(emp)!.name}: ${ask}`} hitSlop={12} onPress={() => { buzz(); go(emp, ask); }} style={({ pressed, hovered }: Press) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : hovered ? 1 : 0.85 })}><Mark id={emp} size={22} /><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{`اسأل ${employee(emp)!.name}`}</Text></Pressable>}</View>
       {children}
     </View>
   );
@@ -94,8 +95,8 @@ function Race({ s, goal, grow, base }: { s: Shop; goal?: number; grow?: number; 
             <Path d={path(m.was, x, y)} fill="none" stroke={MID} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             {left > 0 && m.expect != null && <Path d={`M${x(d - 1)} ${y(m.net)}L${x(len - 1)} ${ey}`} stroke={C.ink} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />}
             <Path d={path(m.now, x, y)} fill="none" stroke={C.ink} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-            <Circle cx={x(d - 1)} cy={y(m.net)} r={5} fill={C.ink} stroke={C.card} strokeWidth={2} />
-            {left > 0 && m.expect != null && <Circle cx={x(len - 1)} cy={ey} r={4} fill={C.card} stroke={C.ink} strokeWidth={2} />}
+            <Circle cx={x(d - 1)} cy={y(m.net)} r={5} fill={C.ink} stroke={C.solid} strokeWidth={2} />
+            {left > 0 && m.expect != null && <Circle cx={x(len - 1)} cy={ey} r={4} fill={C.solid} stroke={C.ink} strokeWidth={2} />}
           </Svg>
           <Tag x={0} y={H + 1} w={w}>{`1 ${mine}`}</Tag><Tag x={ex} y={H + 1} w={w}>{`${len} ${mine}`}</Tag>
           {m.was.length > 0 && <Tag x={w - x(m.was.length - 1)} y={Math.min(H - 20, Math.max(0, y(m.was.at(-1)!) - 22))} w={w}>{prev}</Tag>}
@@ -120,14 +121,14 @@ function Put({ text, day }: { text: string; day?: string }) {
 function Shelf({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
   const k = P.today(), [sel, setSel] = useState<string>(), rows = s.stock.slice(0, 6), pos = (d: string) => Math.min(100, Math.max(0, (P.gap(k, d) / SPAN) * 100));
   const come = (i: Stock) => s.coming.find((c) => c.t === i.t), chosen = rows.find((i) => i.c === sel), tap = 'اضغط أي منتج وتطلع تفاصيله هنا.';
-  const about = (i: Stock) => { const c = come(i); return `عندك ${num(i.have)}، وينباع ${ltr(String(i.rate))} باليوم. يخلص ${dayName(i.out)}.${c ? ` ${num(c.qty)} حبة توصل ${dayName(c.to)} تقريبًا.` : i.by ? ` آخر يوم تطلب فيه ${dayName(i.by)}${i.qty ? `، والمقترح ${num(i.qty)}` : ''}.` : ''}`; };
+  const about = (i: Stock) => { const c = come(i); return `عندك ${num(i.have)}، وينباع ${ltr(String(i.rate))} باليوم. ${i.have <= 0 ? 'خلص.' : `يخلص ${dayName(i.out)}.`}${c ? ` ${num(c.qty)} حبة توصل ${dayName(c.to)} تقريبًا.` : i.by ? ` آخر يوم تطلب فيه ${dayName(i.by)}${i.qty ? `، والمقترح ${num(i.qty)}` : ''}.` : ''}`; };
   const put = (i: Stock) => !come(i) && <Put text={`أطلب ${i.t}${i.qty ? ` (${i.qty} حبة)` : ''}`} day={i.by ?? undefined} />;
   const row = (i: Stock) => {
-    const come = s.coming.find((c) => c.t === i.t), out = pos(i.out), hole = !!come && come.to > i.out, by = i.by && !come ? P.gap(k, i.by) : undefined, now = by != null && by <= 0, left = P.gap(k, i.out), open = sel === i.c;
+    const come = s.coming.find((c) => c.t === i.t), gone = i.have <= 0, out = gone ? 0 : pos(i.out), hole = !!come && (gone || come.to > i.out), by = i.by && !come ? P.gap(k, i.by) : undefined, now = by != null && by <= 0, left = gone ? 0 : P.gap(k, i.out), open = sel === i.c;
     return (
-      <Pressable key={i.c} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${i.t}، يكفي ${daysOf(left)}${hole ? `، ودفعته توصل ${after(P.gap(k, come!.to))}` : now ? '، وقت طلبه الحين' : ''}`} onPress={() => { buzz(); setSel(open ? undefined : i.c); }} style={({ pressed, hovered }: Press) => ({ gap: 5, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: open || hovered ? SOFT : undefined, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say strong lines={1}>{i.t}</Say></View><Say red={hole || now}>{hole ? `يخلص ${after(left)}` : now ? 'وقت طلبه الحين' : left > SPAN ? `أكثر من ${SPAN} يوم` : daysOf(left)}</Say></View>
-        <View style={{ height: 10, borderRadius: 5, backgroundColor: '#DFDED9', overflow: 'hidden', flexDirection: 'row' }}>
+      <Pressable key={i.c} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${i.t}، ${gone ? 'خلص' : `يكفي ${daysOf(left)}`}${hole ? `، ودفعته توصل ${after(P.gap(k, come!.to))}` : now ? '، وقت طلبه الحين' : ''}`} onPress={() => { buzz(); setSel(open ? undefined : i.c); }} style={({ pressed, hovered }: Press) => ({ gap: 5, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 12, backgroundColor: open || hovered ? SOFT : undefined, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say strong lines={1}>{i.t}</Say></View><Say red={gone || hole || now}>{gone ? 'خلص' : hole ? `يخلص ${after(left)}` : now ? 'وقت طلبه الحين' : left > SPAN ? `أكثر من ${SPAN} يوم` : daysOf(left)}</Say></View>
+        <View style={{ height: 10, borderRadius: 5, backgroundColor: C.line, overflow: 'hidden', flexDirection: 'row' }}>
           <View style={{ width: `${Math.max(1.5, out)}%`, backgroundColor: C.ink, borderRadius: 5 }} />
           {hole && <View style={{ width: `${Math.max(2, pos(come!.to) - out)}%`, backgroundColor: C.red, marginStart: 2, borderRadius: 5 }} />}
           {!!come && <View style={{ flex: 1, backgroundColor: MID, marginStart: 2, borderRadius: 5 }} />}
@@ -151,6 +152,21 @@ function Shelf({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
   );
 }
 
+function Sell({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
+  const rows = s.sell ?? []; if (!rows.length) return null;
+  const top = Math.max(...rows.map((r) => r.n), 1);
+  return (
+    <Tile title="المتاح للبيع" emp="khazen" ask="كم المتاح للبيع من كل منتج، ووش يوقفه؟" grow={grow} base={base}>
+      <Say>كم تقدر تبيع الحين، بعد الكرتون والطلبات اللي ما انشحنت.</Say>
+      <View style={{ gap: 12 }}>{rows.map((r) => { const out = r.n <= 0; return (
+        <View key={r.t} accessible accessibilityLabel={`${r.t}: ${out ? 'خلص' : `${num(r.n)} حبة`}`} style={{ gap: 5 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say strong lines={1}>{r.t}</Say></View><Text style={{ color: out ? C.alert : C.text, fontSize: 17, lineHeight: 28, fontWeight: '700' }}>{out ? 'خلص' : num(r.n)}</Text></View>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: C.line }}>{!out && <View style={{ width: `${Math.max(1.5, (r.n / top) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: C.ink }} />}</View>
+        </View>); })}</View>
+    </Tile>
+  );
+}
+
 function Way({ c }: { c: Shop['coming'][number] }) {
   const k = P.today(), all = c.from ? Math.max(1, P.gap(c.from, c.to)) : 0, part = all ? Math.min(0.94, Math.max(0.04, P.gap(c.from!, k) / all)) : 0.5, left = P.gap(k, c.to);
   return (
@@ -158,7 +174,7 @@ function Way({ c }: { c: Shop['coming'][number] }) {
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say strong lines={1}>{`في الطريق: ${num(c.qty)} ${c.t}`}</Say></View><Say red={c.late || left < 0}>{left < 0 ? `متأخرة ${daysOf(-left)}` : `توصل ${after(left)} تقريبًا`}</Say></View>
       <View style={{ height: 26, justifyContent: 'center' }}>
         <View style={{ height: 3, borderRadius: 2, backgroundColor: FAINT }}><View style={{ width: `${part * 100}%`, height: 3, borderRadius: 2, backgroundColor: C.ink }} /></View>
-        <View style={{ position: 'absolute', start: `${part * 100}%`, marginStart: -13, width: 26, height: 26, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="faisal" size={14} color={C.onInk} /></View>
+        <View style={{ position: 'absolute', start: `${part * 100}%`, marginStart: -13, width: 26, height: 26, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name="truck" size={14} color={C.onInk} /></View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Say size={12}>{[c.who.replace(/\s*\(.*\)/, ''), c.from && dayName(c.from)].filter(Boolean).join('، ')}</Say><Say size={12}>{[c.by, dayName(c.to)].filter(Boolean).join('، ')}</Say></View>
     </View>
@@ -179,8 +195,8 @@ function Money({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
       {n > 1 && <Plot h={H + 34} n={n} at={at} label={`الرصيد المتوقع لـ${n} يوم. ${m.next.map((p) => `${p.t} ${cash(p.a)} ${P.name(p.d)}`).join('، ')}`}>{(w) => { const x = (j: number) => w - 6 - (j / (n - 1)) * (w - 12), d = path(all, x, y); return <><Svg width={w} height={H + 16}>
         <Path d={`${d}L${x(n - 1)} ${H}L${x(0)} ${H}Z`} fill={C.ink} opacity={0.07} /><Path d={d} fill="none" stroke={C.ink} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         <Line x1={0} x2={w} y1={H} y2={H} stroke={FAINT} strokeWidth={1} />{i != null && <Line x1={x(i)} x2={x(i)} y1={0} y2={H} stroke={MID} strokeWidth={1} />}
-        {low >= 0 && <Circle cx={x(low)} cy={y(all[low])} r={5} fill={C.card} stroke={all[low] < 0 ? C.red : C.ink} strokeWidth={2.5} />}
-        {[...pays].map(([j, a]) => <Circle key={j} cx={x(j)} cy={H} r={3 + 6 * Math.sqrt(a / big)} fill={C.ink} stroke={C.card} strokeWidth={2} />)}
+        {low >= 0 && <Circle cx={x(low)} cy={y(all[low])} r={5} fill={C.solid} stroke={all[low] < 0 ? C.red : C.ink} strokeWidth={2.5} />}
+        {[...pays].map(([j, a]) => <Circle key={j} cx={x(j)} cy={H} r={3 + 6 * Math.sqrt(a / big)} fill={C.ink} stroke={C.solid} strokeWidth={2} />)}
       </Svg><Tag x={0} y={H + 14} w={w}>اليوم</Tag><Tag x={w} y={H + 14} w={w}>{dayName(m.line[n - 1][0])}</Tag></>; }}</Plot>}
       <View style={{ gap: 3 }}>
         {m.late.length > 0 && <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say red>{`${many(m.late.length, 'دفعة', 'دفعتين', 'دفعات', 'دفعة')} فات موعدها وما بانت`}</Say></View><Sum red>{cash(late)}</Sum></View>}
@@ -192,7 +208,7 @@ function Money({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
 }
 
 const HOURS = ['12 الليل', '3 الفجر', '6 الصبح', '9 الصبح', '12 الظهر', '3 العصر', '6 المغرب', '9 الليل'];
-const shade = (v: number) => { const mix = (a: number, b: number) => Math.round(a + (b - a) * v); return `rgb(${mix(227, 19)},${mix(226, 19)},${mix(221, 19)})`; };
+const shade = (v: number) => { const mix = (a: number, b: number) => Math.round(a + (b - a) * v); return `rgb(${mix(240, 84)},${mix(236, 60)},${mix(250, 178)})`; };
 function When({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
   const { grid, n } = s.hours, [i, at] = useState<[number, number]>(), top = Math.max(...grid.flat(), 1), now = new Date(), byHour = HOURS.map((_, h) => grid.reduce((a, r) => a + r[h], 0)), byDay = grid.map((r) => r.reduce((a, b) => a + b, 0)), h = byHour.indexOf(Math.max(...byHour)), d = byDay.indexOf(Math.max(...byDay)), here = [now.getDay(), Math.floor(now.getHours() / 3)];
   const on = (a: number, b: number) => `${P.DAYS[a]} من ${HOURS[b]}: ${orders(grid[a][b])}`, rest = n ? `أكثر الطلبات من ${HOURS[h]} لين ${HOURS[(h + 1) % 8]}، وأقوى يوم ${P.DAYS[d]}` : 'ما فيه طلبات تكفي للحين';
@@ -201,7 +217,7 @@ function When({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
       <Steady size={14.5} all={[rest, ...grid.flatMap((r, a) => r.map((_, b) => on(a, b)))]}>{i ? on(...i) : rest}</Steady>
       <View {...((DESK ? { onPointerLeave: () => at(undefined) } : {}) as object)} accessible={!DESK} accessibilityLabel={`وقت الطلبات. أكثرها من ${HOURS[h]}`} style={{ gap: 3 }}>
         {grid.map((r, a) => <View key={a} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><View style={{ width: 54 }}><Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ color: a === here[0] ? C.text : C.sub, fontSize: 12, lineHeight: 19, fontWeight: a === here[0] ? '700' : '400', textAlign: 'right' }}>{P.DAYS[a]}</Text></View>
-          {r.map((v, b) => <View key={b} {...((DESK ? { onPointerEnter: () => at([a, b]) } : { onTouchStart: () => at([a, b]) }) as object)} style={{ flex: 1, height: 24, borderRadius: 6, backgroundColor: shade(v / top), borderWidth: a === here[0] && b === here[1] ? 2 : 0, borderColor: C.red }} />)}</View>)}
+          {r.map((v, b) => <View key={b} {...((DESK ? { onPointerEnter: () => at([a, b]) } : { onTouchStart: () => at([a, b]) }) as object)} style={{ flex: 1, height: 24, borderRadius: 6, backgroundColor: shade(v / top), borderWidth: a === here[0] && b === here[1] ? 2 : 0, borderColor: C.ink }} />)}</View>)}
         <View style={{ flexDirection: 'row', gap: 3, paddingStart: 57 }}>{['12', '3', '6', '9', '12', '3', '6', '9'].map((x, b) => <View key={b} style={{ flex: 1 }}><Text maxFontSizeMultiplier={1} style={{ color: C.sub, fontSize: 11.5, lineHeight: 18, textAlign: 'right' }}>{b === 0 || b === 4 ? `${x} ${b ? 'ظ' : 'ل'}` : x}</Text></View>)}</View>
       </View>
       <Say size={12.5}>{`${orders(n)} في آخر 60 يوم. الأغمق أكثر، والإطار الأحمر الحين.`}</Say>
@@ -217,7 +233,7 @@ function Ads({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
       <View style={{ gap: 14 }}>{rows.slice(0, 5).map((r) => { const bad = r.v === 'bad'; return (
         <View key={r.p + r.t} accessible accessibilityLabel={`${r.p}، ${r.t}: كل ريال رجّع ${r.back.toFixed(1)}. ${orders(r.orders)}`} style={{ gap: 5 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><Say strong lines={1}>{r.t}</Say></View><Text style={{ color: bad ? C.alert : C.text, fontSize: 17, lineHeight: 28, fontWeight: '700' }}>{ltr(r.back.toFixed(1))}</Text></View>
-          <View style={{ height: 10, borderRadius: 5, backgroundColor: '#DFDED9' }}><View style={{ width: `${Math.max(1.5, (r.back / top) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: bad ? C.red : r.v === 'small' ? MID : C.ink }} />{!!r.need && <View style={{ position: 'absolute', start: `${(r.need / top) * 100}%`, top: -3, width: 2, height: 16, borderRadius: 1, backgroundColor: r.back > r.need ? C.card : C.text }} />}</View>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: C.line }}><View style={{ width: `${Math.max(1.5, (r.back / top) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: bad ? C.red : r.v === 'small' ? MID : C.ink }} />{!!r.need && <View style={{ position: 'absolute', start: `${(r.need / top) * 100}%`, top: -3, width: 2, height: 16, borderRadius: 1, backgroundColor: r.back > r.need ? C.card : C.text }} />}</View>
           <Say size={12.5}>{`${r.p}، صرف ${cash(r.spend)}، ${orders(r.orders)}${r.v === 'small' ? '، والعدد قليل ما ينحكم عليه' : r.after == null ? '' : r.after >= 0 ? `، وكسّبك ${cash(r.after)}` : `، وخسّرك ${cash(-r.after)}`}`}</Say>
         </View>); })}</View>
       {rows.some((r) => r.need) && <Say size={12.5}>الخط الواقف: التعادل. بعده ربح، وقبله خسارة.</Say>}
@@ -242,8 +258,8 @@ function Goods({ s, grow, base }: { s: Shop; grow?: number; base?: number }) {
 function Do({ f, rule, stack }: { f: First; rule: boolean; stack: boolean }) {
   const go = useAsk(), who = employee(f.emp)!;
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11 }}>{rule && <View style={{ position: 'absolute', top: 0, start: 46, end: 8, height: 1, backgroundColor: '#DFDED9' }} />}
-      <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Icon name={f.emp} size={17} color={C.onInk} /></View>
+    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11 }}>{rule && <View style={{ position: 'absolute', top: 0, start: 46, end: 8, height: 1, backgroundColor: C.line }} />}
+      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}><Mark id={f.emp} size={34} /></View>
       <View style={{ flex: 1, minWidth: 0, flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'stretch' : 'center', columnGap: 18, rowGap: 3, minHeight: 34 }}>
         <View style={stack ? {} : { flex: 1, minWidth: 0 }}><Say strong size={14.5}>{f.t}</Say></View>
         <View style={{ flexDirection: 'row', gap: 18 }}>{!!f.plan && <Put text={f.plan} day={f.d} />}{!!f.ask && <Link label={`اسأل ${who.name}`} onPress={() => go(f.emp, f.ask!)} />}</View>
@@ -258,7 +274,7 @@ export function Top({ most = 3, flush = true, half }: { most?: number; flush?: b
   return (
     <View style={{ gap: 10, ...(half && { flex: 1 }) }}>
       <Title flush={flush} more={all.length > most && <More plain label={more ? 'أقل' : `و${all.length - most} بعد`} onPress={() => setMore(!more)} />}>الأهم الحين</Title>
-      <View style={{ marginHorizontal: flush ? 0 : 14, borderRadius: 22, borderCurve: 'continuous', backgroundColor: C.card, paddingStart: 14, paddingEnd: 6, ...(half && { flex: 1 }) }}>{(more ? all : all.slice(0, most)).map((f, i) => <Do key={f.k} f={f} rule={i > 0} stack={stack} />)}</View>
+      <View style={{ marginHorizontal: flush ? 0 : 16, borderRadius: 28, borderCurve: 'continuous', backgroundColor: C.card, paddingStart: 14, paddingEnd: 6, ...(half && { flex: 1 }) }}>{(more ? all : all.slice(0, most)).map((f, i) => <Do key={f.k} f={f} rule={i > 0} stack={stack} />)}</View>
     </View>
   );
 }
@@ -281,6 +297,7 @@ export function Store({ two, title = 'متجرك' }: { two?: boolean; title?: st
       {!s ? <Wait /> : <>
         {row(<><Pulse s={s} {...g(5)} /><Race s={s} goal={mine.goal} {...g(7)} /></>)}
         {row(<><Shelf s={s} {...g(7)} /><Money s={s} {...g(5)} /></>)}
+        {!!s.sell?.length && <Sell s={s} />}
         {row(<><When s={s} {...g(1)} /><Ads s={s} {...g(1)} /><Goods s={s} {...g(1)} /></>)}
       </>}
     </View></Hide>
@@ -295,17 +312,17 @@ export function Numbers({ row }: { row?: boolean }) {
     [`ربح ${P.month(m.a)}`, v(m.net), mine.goal ? (mine.goal > m.net ? `باقي ${v(mine.goal - m.net)} على هدفك` : 'وصلت هدفك') : m.expect ? `متوقع يقفل على ${v(m.expect)}` : orders(m.orders)],
     pay && ['أقرب دفعة عليك', v(pay.a), `${pay.t}، ${P.name(pay.d)}`],
     ad && ['كل ريال إعلان رجّع', ltr(ad.back.toFixed(1)), ad.t],
-    item && ['أقرب منتج يخلص', left <= 0 ? 'اليوم' : `بعد ${daysOf(left)}`, item.t],
+    item && (item.have <= 0 ? ['منتج خلص', 'خلص', item.t] : ['أقرب منتج يخلص', left <= 0 ? 'اليوم' : `بعد ${daysOf(left)}`, item.t]),
   ].filter((x) => !!x).slice(0, 4) as [string, string, string][];
   const cell = ([title, value, note]: [string, string, string], i: number) => (
-    <Pressable key={title} accessibilityRole="button" accessibilityLabel={`${title}: ${value}، ${note}. افتح متجري`} onPress={open} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 16, paddingVertical: 14, borderColor: '#DFDED9', borderStartWidth: i ? 1 : 0, opacity: pressed ? 0.6 : 1 })}>
-      <Say size={13} lines={1}>{title}</Say><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.text, fontSize: 22, lineHeight: 36, fontWeight: '700', textAlign: 'right' }}>{value}</Text><Say size={13} lines={1}>{note}</Say>
+    <Pressable key={title} accessibilityRole="button" accessibilityLabel={`${title}: ${value}، ${note}. افتح متجري`} onPress={open} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 16, paddingVertical: 14, borderColor: C.line, borderStartWidth: i ? 1 : 0, opacity: pressed ? 0.6 : 1 })}>
+      <Say size={13} lines={1}>{title}</Say><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: C.text, fontSize: 23, lineHeight: 37, fontWeight: '400', textAlign: 'right' }}>{value}</Text><Say size={13} lines={1}>{note}</Say>
     </Pressable>);
   const n = row ? 4 : 2, lines = Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, i * n + n));
   return (
     <View style={{ gap: 10 }}>
       <Title flush={row} more={<More label="كله" say="متجري كله" onPress={() => goTo('/store')} />}>متجرك</Title>
-      <View style={{ marginHorizontal: row ? 0 : 14, borderRadius: 22, borderCurve: 'continuous', backgroundColor: C.card, overflow: 'hidden' }}>{lines.map((x, i) => <View key={i} style={{ flexDirection: 'row', borderColor: '#DFDED9', borderTopWidth: i ? 1 : 0 }}>{x.map(cell)}</View>)}</View>
+      <View style={{ marginHorizontal: row ? 0 : 16, borderRadius: 28, borderCurve: 'continuous', backgroundColor: C.card, overflow: 'hidden' }}>{lines.map((x, i) => <View key={i} style={{ flexDirection: 'row', borderColor: C.line, borderTopWidth: i ? 1 : 0 }}>{x.map(cell)}</View>)}</View>
     </View>
   );
 }

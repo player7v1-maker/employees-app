@@ -23,7 +23,9 @@ type Call = {
 
   wave: SharedValue<number[]>;
 
-  dial: (id: EmpId, read?: Message) => void;
+  dial: (id: EmpId, read?: Message, brief?: boolean) => void;
+
+  brief: boolean;
 
   dialing: string; fault: { emp: string; text: string } | null;
   end: () => void; mute: (on: boolean) => void; speaker: () => void;
@@ -80,6 +82,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const sound = useCallback((level: number) => { bars.current = [...bars.current.slice(1), level]; wave.value = bars.current; }, [wave]);
 
   const bye = useRef(false), hangUp = useRef(() => {});
+  const brief = useRef(false), [short, setShort] = useState(false);
+  const quick2 = useCallback((v: boolean) => { brief.current = v; setShort(v); }, []);
+
+  const reading = useRef(false);
   const apply = useCallback((c: CallEvent) => {
     if (quick.current === 'shut' && c.muted) { quick.current = 'open'; native!.setMuted(false); } else if (quick.current === 'open' && !c.muted) calm();
     if (quick.current) c = { ...c, muted: false };
@@ -95,6 +101,9 @@ export function CallProvider({ children }: { children: ReactNode }) {
     if (c.saying && c.saying !== p.saying) bye.current = !!said.bye;
     else if (c.state === 'idle' || c.hearing || c.heard !== p.heard || c.emp !== p.emp) bye.current = false;
     if (bye.current && p.state === 'speaking' && c.state === 'listening') setTimeout(() => { if (bye.current && last.current.state === 'listening' && !last.current.hearing) hangUp.current(); }, 600);
+    if (c.state === 'idle' || c.hearing || (c.heard && c.heard !== p.heard)) { if (brief.current) quick2(false); }
+    else if (brief.current && p.state === 'speaking' && c.state === 'listening') setTimeout(() => { if (brief.current && last.current.state === 'listening' && !last.current.hearing) { quick2(false); hangUp.current(); } }, 4000);
+    if (c.state === 'idle' || c.state === 'thinking' || c.hearing || (c.heard && c.heard !== p.heard)) reading.current = false;
     const emp = (who.current || c.emp) as EmpId;
     setCall({ ...c, saying: said.text, emp });
     const more = same.current;
@@ -105,17 +114,17 @@ export function CallProvider({ children }: { children: ReactNode }) {
         if (from === 'me' && !photo && !end.photo) return [...l.slice(0, -1), { ...end, text }];
         if (from === 'emp' && more) return [...l.slice(0, -1), { ...end, text: `${end.text} ${text}` }];
       }
-      return [...l, { id: `${Date.now()}${l.length}`, emp, from, text, photo, name, at: Date.now() / 1000 }].slice(-400);
+      return [...l, { id: `${Date.now()}${l.length}`, emp, from, text, photo, name, at: Date.now() / 1000, call: 0 }].slice(-400);
     });
     if (c.heard && c.heard !== p.heard) say('me', mine.text, mine.photo, mine.name);
     if (!c.saying) same.current = false;
-    else if (c.saying !== p.saying && !said.loud) { say('emp', said.text); same.current = true; }
+    else if (c.saying !== p.saying && !said.loud && !reading.current) { say('emp', said.text); same.current = true; }
     if (c.state !== 'speaking') talk.value = withTiming(0, { duration: 120 });
     if (c.state !== p.state) { bars.current = FLAT; wave.value = FLAT; }
     if (c.state !== 'thinking' || c.saying) typed.current = '';
     if (owed.current && (c.state === 'listening' || c.state === 'idle')) { const text = owed.current; owed.current = ''; const to = p.emp as EmpId; if (c.state === 'listening') setTimeout(() => native?.tell(text, null).catch(() => {}), 0); else if (employee(to)) setTimeout(() => post.current(to, text), 0); }
     if (c.state === 'idle') { loudOwed.current = []; loudSeen.current.clear(); } else speakLoud();
-  }, [talk, wave, calm, speakLoud]);
+  }, [talk, wave, calm, speakLoud, quick2]);
   useEffect(() => {
     const c = last.current;
     if (c.state === 'idle' || !c.startedAt || fake()) return;
@@ -209,19 +218,19 @@ export function CallProvider({ children }: { children: ReactNode }) {
     },
   }), [apply, patch, jump, play, nudge, later]);
 
-  const dial = useCallback((id: EmpId, read?: Message) => {
+  const dial = useCallback((id: EmpId, read?: Message, short?: boolean) => {
     const idle = last.current.state === 'idle', there = at.current === `/chat/${id}` || (!idle && at.current === `/chat/${last.current.emp}`);
     if (idle && starting.current) return;
     setFault(null);
-    if (idle) { setDialing(id); start(id, read?.text).catch((x) => { setDialing(''); setFault({ emp: id, text: x?.message || 'ما قدرت أتصل، جرب مرة ثانية.' }); }); }
+    if (idle) { quick2(!!short && !!read); reading.current = !!read; setDialing(id); start(id, read?.text).catch((x) => { setDialing(''); setFault({ emp: id, text: x?.message || 'ما قدرت أتصل، جرب مرة ثانية.' }); }); }
     else if (who.current !== id || (read && FULL)) {
-      if (fake()) patch({ emp: id, state: 'speaking', saying: read?.text ?? `هلا __OWNER__، معك ${employee(id)!.name}.` });
-      else (read ? ask2read(id, read.text) : Promise.resolve()).then(() => native!.transfer(id), () => { if (last.current.emp !== id) native!.transfer(id); });
+      if (fake()) { reading.current = !!read; patch({ emp: id, state: 'speaking', saying: read?.text ?? `هلا __OWNER__، معك ${employee(id)!.name}.` }); }
+      else (read ? ask2read(id, read.text) : Promise.resolve()).then(() => { reading.current = !!read; native!.transfer(id); }, () => { if (last.current.emp !== id) native!.transfer(id); });
     }
-    if (!there) { at.current = `/chat/${id}`; router.push({ pathname: '/chat/[id]', params: { id, call: '1' } }); }
-  }, [start, patch]);
+    if (!there && !short) { at.current = `/chat/${id}`; router.push({ pathname: '/chat/[id]', params: { id, call: '1' } }); }
+  }, [start, patch, quick2]);
 
-  const value = useMemo(() => ({ call, lines, dialing, fault, talk, wave, dial, ...act }), [call, lines, dialing, fault, talk, wave, dial, act]);
+  const value = useMemo(() => ({ call, lines, brief: short, dialing, fault, talk, wave, dial, ...act }), [call, lines, short, dialing, fault, talk, wave, dial, act]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 

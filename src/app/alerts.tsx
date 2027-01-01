@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FILES } from '@modules/employee-call';
 import { gist } from '@/lib/api';
+import { Sky } from '@/components/sky';
 import { Brief } from '@/components/brief';
 import { Devices } from '@/components/devices';
 import { Head, Title } from '@/components/head';
@@ -21,7 +22,7 @@ export default function Alerts() {
   const inset = useSafeAreaInsets(), { park, markSeen } = useStore(), { parked, news } = useDesk();
   const [ask, setAsk] = useState<{ e: Employee; id: string }>(), mind = parked.find((n) => n.e === ask?.e && n.m.id === ask.id);
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: C.page }}><Sky />
       <Head title="التنبيهات" />
       <ScrollView contentContainerStyle={{ paddingTop: 18, paddingBottom: inset.bottom + 20, gap: 12, flexGrow: 1 }}>
         <Title>شفتها، وترجع لها</Title>

@@ -34,7 +34,7 @@ function Block({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
     <View>
       {split(all).map((x, i) => x.link || !x.list.length
         ? <Text key={i} selectable style={[style, { writingDirection: 'rtl', textAlign: 'right' }]}>{show(x.list)}</Text>
-        : <TextInput key={i} multiline editable={false} scrollEnabled={false} accessibilityLabel={x.list.map((p) => p.text).join('')} selectionColor={C.red} style={[style, { padding: 0, paddingTop: 0, paddingBottom: 0, margin: 0, textAlign: 'right', writingDirection: 'rtl' }]}>{show(x.list)}</TextInput>)}
+        : <TextInput key={i} multiline editable={false} scrollEnabled={false} accessibilityLabel={x.list.map((p) => p.text).join('')} selectionColor={C.live} style={[style, { padding: 0, paddingTop: 0, paddingBottom: 0, margin: 0, textAlign: 'right', writingDirection: 'rtl' }]}>{show(x.list)}</TextInput>)}
     </View>
   );
 }

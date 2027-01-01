@@ -10,6 +10,8 @@ export type Ad = { t: string; p: string; spend: number; orders: number; back: nu
 export type First = { k: string; t: string; emp: EmpId; plan?: string; d?: string; ask?: string };
 export type Shop = {
   v: 1; at: number; built: string; labels?: number; hole?: string[]; first: First[]; stock: Stock[]; coming: Coming[];
+
+  sell?: { t: string; n: number }[];
   day: { d: string; live: boolean; sales: number; orders: number; net: number; was: { sales: number; orders: number }; days: [string, number, number, number][] };
   month: { a: string; net: number; sales: number; orders: number; now: number[]; was: number[]; expect?: number };
   money: { bal: number; d: string; late: Pay[]; next: Pay[]; line: [string, number][]; low?: [string, number] | null };
@@ -25,7 +27,7 @@ export const useShop = () => useSyncExternalStore((f) => { subs.add(f); return (
 const good = (x: unknown): x is Shop => { const s = x as Shop | undefined; return s?.v === 1 && !!s.day?.days?.length && !!s.month?.now?.length && Array.isArray(s.money?.line) && Array.isArray(s.stock) && Array.isArray(s.first); };
 
 export async function refresh(force = false) {
-  if (api.DEMO || now.busy || (!force && Date.now() - asked < 600_000)) return;
+  if (api.DEMO || now.busy || (!force && Date.now() - asked < 55_000)) return;
   asked = Date.now(); set({ busy: true });
   try { const text = await api.getShop(), s: unknown = text && JSON.parse(text); if (good(s)) set({ s, bad: false }); else set({ bad: true }); } catch { asked = Date.now() - 480_000; set({ bad: true }); } finally { set({ busy: false }); }
 }

@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import * as api from './api';
 import type { Message } from './api';
 import { desk, DESK, HERE } from './desk';
-import { demo, demoJobs, demoPlan, demoShop, demoWorks } from './demo';
+import { demo, demoJobs, demoPhotos, demoPlan, demoShop, demoWorks } from './demo';
 import { EMPLOYEES, type EmpId } from './employees';
 import * as letters from './letters';
 import type { Photo } from './photo';
@@ -37,6 +37,8 @@ type Store = {
   works: Works;
 
   working: (emp: EmpId) => boolean;
+
+  hurry: (emp: EmpId) => void;
   link: (code: string) => Promise<void>;
   tryDemo: () => void;
 
@@ -155,7 +157,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [seen, setSeen] = useState<Seen>(() => (api.DEMO ? allSeen() : {}));
   const [thinking, setThinking] = useState<EmpId[]>([]);
   const [later, setLater] = useState<Later>({});
-  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Record<string, string>>(() => (api.DEMO ? demoPhotos() : {}));
   const keepPhoto = useCallback((p: Photo) => setPhotos((all) => (all[p.id] ? all : { ...all, [p.id]: p.uri })), []);
   const asked = useRef(new Map<string, Promise<void>>()), lost = useRef(new Map<string, number>());
   const fetchPhoto = useCallback((id: string, again = false) => {
@@ -359,7 +361,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const tryDemo = useCallback(() => {
     api.setDemo(); demoPlan(); demoShop();
-    setBox({ rev: 0, chats: demo(), jobs: demoJobs(), works: demoWorks() }); setSeen(allSeen()); setPaired(true);
+    setBox({ rev: 0, chats: demo(), jobs: demoJobs(), works: demoWorks() }); setPhotos((all) => ({ ...demoPhotos(), ...all })); setSeen(allSeen()); setPaired(true);
   }, [setBox]);
 
   useEffect(() => {
@@ -388,11 +390,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const now = Date.now(), due = (turn.current[emp] = Math.max(now, turn.current[emp] ?? 0) + 1800);
       setThinking((t) => [...new Set([...t, emp])]);
       const answer = !ask ? 'أبشر، وصلت.' : text === api.YES || text.startsWith(letters.SEND) ? 'انرسل ✅' : 'تمام، ما سويته.';
-      setTimeout(() => { if (turn.current[emp] === due) setThinking((t) => t.filter((x) => x !== emp)); arrived(emp, answer, newId(), Infinity); setChats((c) => put(c, emp, { id: `re-${msg.id}`, from: 'emp', text: answer, ask, at: Date.now() / 1000 })); }, due - now);
+      const go = () => { waits.current.delete(msg.id); if (turn.current[emp] === due) setThinking((t) => t.filter((x) => x !== emp)); arrived(emp, answer, newId(), Infinity); setChats((c) => put(c, emp, { id: `re-${msg.id}`, from: 'emp', text: answer, ask, at: Date.now() / 1000 })); };
+      waits.current.set(msg.id, { emp, go, timer: setTimeout(go, due - now) });
       return;
     }
     if (ask) deliver(emp, msg); else pump(emp);
   }, [setChats, arrived, deliver, pump]);
+
+  const waits = useRef(new Map<string, { emp: EmpId; go: () => void; timer: ReturnType<typeof setTimeout> }>());
+  const hurry = useCallback((emp: EmpId) => {
+    if (!api.DEMO) { api.hurry(emp).catch(() => {}); return; }
+    const mine = [...waits.current.entries()].filter(([, w]) => w.emp === emp).slice(1);
+    for (const [, w] of mine) { clearTimeout(w.timer); w.go(); }
+  }, []);
   const fill = useCallback((id: string) => box.fills?.[id] ?? EMPTY, [box.fills]);
   const setFill = useCallback((id: string, f: Fill) => { setBox((b) => ({ ...b, fills: { ...b.fills, [id]: f } })); if (!api.DEMO) together.tell(`fill:${id}`, f, 700); }, [setBox]);
 
@@ -425,6 +435,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const work = useCallback((id: string) => box.works?.[id], [box.works]);
   const working = useCallback((emp: EmpId) => thinking.includes(emp) || jobs(emp).length > 0, [thinking, jobs]);
   usePlanNear(paired, pc && online);
-  const value = useMemo(() => ({ ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, fill, setFill, markSeen, later, park }), [ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, fill, setFill, markSeen, later, park]);
+  const value = useMemo(() => ({ ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, hurry, fill, setFill, markSeen, later, park }), [ready, paired, online, pc, chats, seen, thinking, jobs, work, works, working, photos, keepPhoto, fetchPhoto, fetchFile, link, tryDemo, send, hurry, fill, setFill, markSeen, later, park]);
   return <Ctx value={value}>{children}</Ctx>;
 }

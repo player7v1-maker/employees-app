@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "__ID__.employees",
-      "buildNumber": "19",
+      "buildNumber": "20",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ar",
@@ -43,7 +43,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#DAD9D4",
+          "backgroundColor": "#FBF9F8",
           "image": "./assets/splash.png",
           "imageWidth": 220
         }
@@ -51,7 +51,7 @@
       "./plugins/shortcuts.js",
       "./plugins/card.js"
     ],
-    "backgroundColor": "#DAD9D4",
+    "backgroundColor": "#FBF9F8",
     "updates": {
       "url": "https://__HOST__/calls/updates",
       "fallbackToCacheTimeout": 0

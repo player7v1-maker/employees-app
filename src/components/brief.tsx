@@ -26,7 +26,7 @@ export function Brief() {
   };
   const move = (by: number) => { setAt((m) => (m + by + 1440) % 1440); setError(''); };
   return (
-    <View style={{ marginHorizontal: 20, backgroundColor: C.card, borderRadius: 20, borderCurve: 'continuous' }}>
+    <View style={{ marginHorizontal: 20, backgroundColor: C.card, borderRadius: 28, borderCurve: 'continuous' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`موجز الصباح من وافي، ${on ? `كل يوم ${say(on)}` : 'مقفول'}`} accessibilityState={{ expanded: open }} onPress={() => { buzz(); setOpen(!open); setError(''); }} style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ color: C.text, fontSize: 15, lineHeight: 25, fontWeight: '500', textAlign: 'right' }}>موجز الصباح من وافي</Text>
@@ -37,9 +37,9 @@ export function Brief() {
       {open && (
         <View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-            <RoundButton label="أبكر ربع ساعة" size={52} color={C.bg} disabled={busy} onPress={() => move(-STEP)}><Icon name="minus" color={C.text} /></RoundButton>
+            <RoundButton label="أبكر ربع ساعة" size={52} color={C.wash} disabled={busy} onPress={() => move(-STEP)}><Icon name="minus" color={C.text} /></RoundButton>
             <Text accessibilityLiveRegion="polite" style={{ color: C.text, fontSize: 26, lineHeight: 42, fontWeight: '700', minWidth: 140, textAlign: 'center' }}>{say(hm(at))}</Text>
-            <RoundButton label="بعد ربع ساعة" size={52} color={C.bg} disabled={busy} onPress={() => move(STEP)}><Icon name="plus" color={C.text} /></RoundButton>
+            <RoundButton label="بعد ربع ساعة" size={52} color={C.wash} disabled={busy} onPress={() => move(STEP)}><Icon name="plus" color={C.text} /></RoundButton>
           </View>
           {!!error && <Text accessibilityRole="alert" style={{ color: C.alert, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{error}</Text>}
           <View style={{ flexDirection: 'row', gap: 10 }}>

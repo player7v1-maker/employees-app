@@ -16,7 +16,7 @@ import { C } from '@/lib/theme';
 import { useCloudUpdate } from '@/lib/update';
 import { standing } from '@/lib/go';
 
-const THEME = DESK ? { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.bg } } : DefaultTheme;
+const THEME = DESK ? { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.page } } : DefaultTheme;
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 const WEB = process.env.EXPO_OS === 'web', RTL = { dir: 'rtl', lang: 'ar' } as object;
@@ -45,9 +45,9 @@ function Screens() {
   useEffect(() => { if (up) return onShared(() => { if (at.current === '/share') router.replace('/share'); else router.push('/share'); }); }, [up]);
   if (!ready || (!loaded && !failed)) return null;
   const all = (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg, ...(wide && { width: '100%', maxWidth: PAGE, alignSelf: 'center' }) }  }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.page, ...(wide && { width: '100%', maxWidth: PAGE, alignSelf: 'center' }) }  }}>
       <Stack.Protected guard={paired}>
-        <Stack.Screen name="index" options={{ contentStyle: { backgroundColor: C.bg } }} />
+        <Stack.Screen name="index" options={{ contentStyle: { backgroundColor: C.page } }} />
 
         <Stack.Screen name="chat/[id]" options={({ route }) => ({ fullScreenGestureEnabled: false, animation: (route.params as { call?: string } | undefined)?.call ? 'fade' : 'default' })} />
 
@@ -56,7 +56,7 @@ function Screens() {
         <Stack.Screen name="alerts" />
         <Stack.Screen name="work" />
         <Stack.Screen name="plan" />
-        <Stack.Screen name="store" options={{ contentStyle: { backgroundColor: C.bg } }} />
+        <Stack.Screen name="store" options={{ contentStyle: { backgroundColor: C.page } }} />
         <Stack.Screen name="fill" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="share" options={{ presentation: 'fullScreenModal' }} />

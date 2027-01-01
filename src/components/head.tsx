@@ -17,7 +17,7 @@ export function Head({ title, sub, back = 'رجوع', children }: { title?: stri
   return (
     <>
       <CallBar top={inset.top} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: (call.state === 'idle' ? inset.top : 0) + 4, paddingBottom: 10, paddingStart: 6, paddingEnd: title ? 20 : 14, borderBottomWidth: 1, borderColor: C.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: (call.state === 'idle' ? inset.top : 0) + 4, paddingBottom: 10, paddingStart: 6, paddingEnd: title ? 20 : 14 }}>
         {wide ? <View style={{ width: 14 }} /> : <RoundButton label={back} onPress={goBack}><Icon name="back" size={24} color={C.text} /></RoundButton>}
         {children ?? <View style={{ flex: 1, minWidth: 0, minHeight: 50, justifyContent: 'center' }}>
           <Text accessibilityRole="header" numberOfLines={2} style={{ color: C.text, fontSize: 19, lineHeight: 30, fontWeight: '700', textAlign: 'right' }}>{title}</Text>
@@ -31,7 +31,7 @@ export function Head({ title, sub, back = 'رجوع', children }: { title?: stri
 export const Title = ({ children, n, more, flush }: { children: string; n?: number; more?: ReactNode; flush?: boolean }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 28, paddingHorizontal: flush ? 0 : 20 }}>
     <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: C.text, fontSize: 17, lineHeight: 28, fontWeight: '700', textAlign: 'right' }}>{children}</Text>
-    {!!n && <View style={{ height: 22, minWidth: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.onRed, fontSize: 12.5, lineHeight: 20, fontWeight: '700' }}>{n}</Text></View>}
+    {!!n && <View style={{ height: 22, minWidth: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: C.turn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.onTurn, fontSize: 12.5, lineHeight: 20, fontWeight: '700' }}>{n}</Text></View>}
     {!!more && <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 18 }}>{more}</View>}
   </View>
 );

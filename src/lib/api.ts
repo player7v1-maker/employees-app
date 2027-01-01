@@ -21,6 +21,7 @@ export type Message = {
   loud?: boolean;
   more?: boolean;
   quiet?: boolean;
+  room?: boolean;
   picks?: string[];
   many?: boolean;
   links?: Go[];
@@ -39,7 +40,7 @@ const said = (m: Message) => !!m.text || !!m.photo || !!m.charts || !!m.form;
 
 export const gist = (m: Message) => bare(m.text) || m.name || m.form?.title || m.charts?.map((c) => c.title).join('، ') || 'صورة';
 export const isCall = (m: Message) => m.call != null && !said(m);
-export const isSpoken = (m: Message) => m.call != null && said(m);
+export const isSpoken = (m: Message) => m.call != null && said(m) && !m.room;
 export type ChatRow = { emp: EmpId; last?: Message; unread: number };
 
 export const BASE = desk?.base ?? 'https://__HOST__/calls';
@@ -75,7 +76,7 @@ const post = <T,>(path: string, body: object) => req<T>(path, { method: 'POST', 
 export const hide = (s: string) => [...s].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('');
 
 export const HINT = 'رد بـ«موافق» أو «لا».';
-type Tags = Pick<Message, 'text' | 'to' | 'photo' | 'name' | 'ask' | 'card' | 'picks' | 'many' | 'links' | 'charts' | 'form' | 'extra' | 'quote' | 'more' | 'loud'> & { bye?: boolean };
+type Tags = Pick<Message, 'text' | 'to' | 'photo' | 'name' | 'ask' | 'card' | 'picks' | 'many' | 'links' | 'charts' | 'form' | 'extra' | 'quote' | 'more' | 'loud' | 'room'> & { bye?: boolean };
 
 const QUOTE = /^↪️ رد على (كلامك|كلامي): «([^\n]*)»\n?/u, EXTRA = /\n🖇️ ([\u{e0061}-\u{e007a}]+)(?:📷|📎 ([^\n]+))/gu;
 const letters = (s: string) => [...s].map((c) => String.fromCharCode(c.codePointAt(0)! - 0xe0000)).join('');
@@ -86,9 +87,9 @@ export function untag(raw: string, mine = false): Tags {
   return { ...t, ...(extra.length && { extra }), ...(q && { text: t.text.slice(q[0].length), quote: { text: q[2], ...(q[1] === 'كلامي' && { mine: true }) } }) };
 }
 function read(raw: string, mine: boolean): Tags {
-  let tag = '', ask = '', text = '', bye = false, on = false, loud = false;
-  for (const c of raw) { const n = c.codePointAt(0)! - 0xe0000; if (n > 96 && n < 123) tag += String.fromCharCode(n); else if (n > 47 && n < 58) ask += String.fromCharCode(n); else if (n === 0x23) bye = true; else if (n === 0x25) on = true; else if (n === 0x26) loud = true; else text += c; }
-  const more: Partial<Tags> = { ...(ask && { ask }), ...(bye && { bye }), ...(on && { more: true }), ...(loud && { loud }) };
+  let tag = '', ask = '', text = '', bye = false, on = false, loud = false, room = false;
+  for (const c of raw) { const n = c.codePointAt(0)! - 0xe0000; if (n > 96 && n < 123) tag += String.fromCharCode(n); else if (n > 47 && n < 58) ask += String.fromCharCode(n); else if (n === 0x23) bye = true; else if (n === 0x25) on = true; else if (n === 0x26) loud = true; else if (n === 0x2b) room = true; else text += c; }
+  const more: Partial<Tags> = { ...(ask && { ask }), ...(bye && { bye }), ...(on && { more: true }), ...(loud && { loud }), ...(room && { room }) };
   if (ask && text.trimEnd().endsWith(HINT)) { more.card = true; text = text.trimEnd().slice(0, -HINT.length).trimEnd(); }
   for (let p; !mine && (p = text.match(/(?:^|\n)(↩️|☑️|🔘) ([^\n]+)\s*$/u)); text = text.slice(0, p.index).trimEnd()) {
     const all = p[2].split('|').map((x) => x.trim()).filter(Boolean);
@@ -151,6 +152,8 @@ export const getPhoto = (id: string) => album(async () => {
 export const hello = (version: string) => album(() => req(`/api/turn?emp=album&hello=0`, { method: 'POST', body: `APP\n${version}` }, 15_000)).then(() => {}, () => {});
 
 export const planned = (text: string) => album(() => req(`/api/turn?emp=album&hello=0`, { method: 'POST', body: `APP\nPLAN ${text}` }, 15_000));
+
+export const hurry = (emp: EmpId) => album(() => req(`/api/turn?emp=album&hello=0`, { method: 'POST', body: `APP\nNOW ${emp}` }, 15_000));
 
 export const getShop = () => album(async () => {
   const { id } = await req<{ id: string }>('/api/turn?emp=album&hello=0', { method: 'POST', body: 'APP\nSHOP' }, 15_000);

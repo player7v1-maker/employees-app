@@ -15,6 +15,7 @@ export const demoWorks = (): Works => {
     demo: { emp: 'khazen', at: now - 480, title: 'جرد المنتجات اللي بتخلص هالأسبوع', steps: ['أسحب المخزون من المتجر', 'أحسب سرعة البيع لكل منتج', 'أقارن الباقي بطلبات آخر أسبوعين', 'أرتب المنتجات اللي بتخلص قبل الخميس'].map((t, i) => ({ t, at: now - 470 + i * 110 })) },
     db: { emp: 'taqni', at: now - 27_000, title: 'تحديث التطبيق', steps: ['أجهز التحديث', 'أفحص كل الشاشات'].map((t, i) => ({ t, at: now - 27_000 + i * 60 })) },
     demo2: { emp: 'khazen', at: now - 60, title: 'كم وصل من طلب المكعب الجديد', by: 'basir', steps: [] },
+    dw: { emp: 'wafi', at: now - 540, title: 'قل لخازن يعطيني جرد المنتجات', done: now - 480, steps: ['يقرا متابعات', 'يسأل خازن', 'يشوف الصورة ⁨screen_1.png⁩', 'يبحث في النت عن «موعد شحن DHL للرياض»', 'يكتب متابعات'].map((t, i) => ({ t, at: now - 535 + i * 11 })) },
   };
 };
 export function demoPlan() {
@@ -58,8 +59,13 @@ export function demo(): Partial<Record<EmpId, Message[]>> {
       m(67, 'me', 'وش صار على طلب الكرتون؟', { call: 0 }),
       m(66, 'emp', 'المورد أكد، ويوصل يوم الأحد.', { call: 0 }),
       m(64, 'me', '', { call: 252 }),
+      m(63, 'emp', `غرفة جديدة · اليوم
+سويت: أجلت طلب المنتج التجريبي لبكرة، وتأكدت من موعد الكرتون.
+قراراته: المنتج التجريبي ينتظر لبكرة.
+المفتوح: خازن يجهز جرد المنتجات اللي بتخلص.
+آخر موضوع: طلب الكرتون، يوصل يوم الأحد.`, { call: 0, room: true }),
       m(9, 'me', 'قل لخازن يعطيني جرد المنتجات اللي بتخلص هالأسبوع'),
-      m(8, 'emp', 'وصلته، ويجهزه لك الحين.', { id: 're-dw' }),
+      m(8, 'emp', 'خازن جهز الجرد، وهذي شاشته الحين. المكعب والكراتين يخلصون قبل الخميس.', { id: 're-dw', photo: 'demoshot' }),
       m(5, 'me', 'ذكرني فيه العصر', { quote: { text: 'المورد أكد، ويوصل يوم الأحد.' } }),
       m(4, 'emp', 'أبشر، أذكرك الساعة أربع العصر.'),
     ],
@@ -73,3 +79,7 @@ export function demo(): Partial<Record<EmpId, Message[]>> {
     taqni: [m(60 * 7, 'emp', 'التطبيق محدّث وشغال.', { id: 're-db' })],
   };
 }
+
+export const demoPhotos = (): Record<string, string> => ({
+  demoshot: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#F2F2F2"/><rect width="640" height="44" fill="#131313"/><rect x="24" y="72" width="280" height="22" rx="6" fill="#131313"/><rect x="24" y="112" width="592" height="14" rx="5" fill="#C9C8C2"/><rect x="24" y="138" width="520" height="14" rx="5" fill="#C9C8C2"/><rect x="24" y="190" width="180" height="170" rx="14" fill="#DB342F"/><rect x="226" y="250" width="180" height="110" rx="14" fill="#9D9C98"/><rect x="428" y="290" width="180" height="70" rx="14" fill="#9D9C98"/></svg>'),
+});

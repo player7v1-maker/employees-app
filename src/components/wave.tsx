@@ -27,9 +27,9 @@ export const WaveLine = memo(function WaveLine({ wave, busy, lit, width, height 
   return (
     <View accessible={false} {...{ dir: 'ltr' }} style={{ width, height, overflow: 'hidden', direction: 'ltr' }}>
       <View style={{ position: 'absolute', top: mid, start: 0, width: head, height: 1, backgroundColor: C.grid }} />
-      <Svg width={width - head - 14} height={4} style={{ position: 'absolute', top: mid - 2, start: head + 14 }}><Line x1={2} x2={width - head - 14} y1={2} y2={2} stroke="#6B6A66" strokeWidth={2.5} strokeDasharray="1 8" strokeLinecap="round" /></Svg>
+      {width - head - 14 > 4 && <Svg width={width - head - 14} height={4} style={{ position: 'absolute', top: mid - 2, start: head + 14 }}><Line x1={2} x2={width - head - 14} y1={2} y2={2} stroke="#7B7486" strokeWidth={2.5} strokeDasharray="1 8" strokeLinecap="round" /></Svg>}
       <Animated.View style={[{ position: 'absolute', top: 0, start: 0, height }, paper]}>{Array.from({ length: n }, (_, i) => <Piece key={i} slot={i} n={n} tape={tape} height={height} />)}</Animated.View>
-      <Animated.View style={[{ position: 'absolute', top: 0, start: head - DOT, width: DOT * 2, height: DOT * 2, borderRadius: DOT, borderWidth: 4, borderColor: lit ? C.red : '#6B6A66', backgroundColor: C.onInk }, dot]} />
+      <Animated.View style={[{ position: 'absolute', top: 0, start: head - DOT, width: DOT * 2, height: DOT * 2, borderRadius: DOT, borderWidth: 4, borderColor: lit ? '#A896FF' : '#7B7486', backgroundColor: C.onInk }, dot]} />
     </View>
   );
 });

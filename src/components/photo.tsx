@@ -59,8 +59,8 @@ export function Thumb({ uri, id, size }: { uri: string; id: string; size?: numbe
         <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
           <View style={{ flex: 1, backgroundColor: '#000' }}>
             {DESK ? <Zoom uri={uri} width={width} height={height} /> : <ScrollView maximumZoomScale={5} minimumZoomScale={1} centerContent showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}><Image source={uri} contentFit="contain" style={{ width, height }} /></ScrollView>}
-            <View style={{ position: 'absolute', top, start: 12 }}><RoundButton label="سكّر الصورة" color={C.key} onPress={() => setOpen(false)}><Icon name="x" size={20} color={C.onInk} /></RoundButton></View>
-            {MORE && <View style={{ position: 'absolute', top, end: 12 }}><RoundButton label="احفظ الصورة أو شاركها" color={C.key} onPress={() => { native?.share(id).catch(() => Alert.alert('ما قدرت أشاركها', 'سكّر الصورة وافتحها مرة ثانية.')); }}><Icon name="share" size={20} color={C.onInk} /></RoundButton></View>}
+            <View style={{ position: 'absolute', top, start: 12 }}><RoundButton label="سكّر الصورة" color="rgba(255,255,255,0.16)" onPress={() => setOpen(false)}><Icon name="x" size={20} color={C.onInk} /></RoundButton></View>
+            {MORE && <View style={{ position: 'absolute', top, end: 12 }}><RoundButton label="احفظ الصورة أو شاركها" color="rgba(255,255,255,0.16)" onPress={() => { native?.share(id).catch(() => Alert.alert('ما قدرت أشاركها', 'سكّر الصورة وافتحها مرة ثانية.')); }}><Icon name="share" size={20} color={C.onInk} /></RoundButton></View>}
           </View>
         </Modal>
       )}

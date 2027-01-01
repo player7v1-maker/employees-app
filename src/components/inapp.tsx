@@ -22,7 +22,7 @@ export function InApp() {
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: top + 6, start: 12, end: 12, zIndex: 50, alignItems: 'center' }}>
       {!!now && !!e && <Animated.View key={now.n} entering={FadeInUp.duration(MS(260))} exiting={FadeOutUp.duration(MS(180))} style={{ width: DESK ? undefined : '100%', maxWidth: 460 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`رسالة من ${e.name}: ${now.text}`} onPress={() => { buzz(); const to = `/chat/${e.id}`; clearTimeout(timer); set(); router.navigate(to as '/chat/[id]'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, borderCurve: 'continuous', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, boxShadow: '0 8px 26px rgba(0,0,0,0.16)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`رسالة من ${e.name}: ${now.text}`} onPress={() => { buzz(); const to = `/chat/${e.id}`; clearTimeout(timer); set(); router.navigate(to as '/chat/[id]'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 28, borderCurve: 'continuous', backgroundColor: C.solid, boxShadow: '0 12px 34px rgba(70,50,90,0.22)' }}>
           <Mark id={e.id} size={40} />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ color: C.text, fontSize: 15, lineHeight: 22, fontWeight: '700', writingDirection: 'rtl', textAlign: 'right' }}>{e.name}</Text>

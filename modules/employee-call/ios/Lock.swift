@@ -82,10 +82,10 @@ import UIKit
     guard cover == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
     scene.windows.forEach { $0.endEditing(true) }
     let w = UIWindow(windowScene: scene), page = UIViewController(), b = UIButton(type: .system)
-    page.view.backgroundColor = UIColor(red: 0.855, green: 0.851, blue: 0.831, alpha: 1)
+    page.view.backgroundColor = UIColor(red: 0.984, green: 0.976, blue: 0.973, alpha: 1)
     b.setTitle("افتح الموظفين", for: .normal)
     b.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
-    b.tintColor = UIColor(red: 0.075, green: 0.075, blue: 0.075, alpha: 1)
+    b.tintColor = UIColor(red: 0.106, green: 0.094, blue: 0.122, alpha: 1)
     b.frame = page.view.bounds
     b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     b.addTarget(self, action: #selector(open), for: .touchUpInside)

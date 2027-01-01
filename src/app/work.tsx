@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sky } from '@/components/sky';
 import { Head, Title } from '@/components/head';
 import { Icon } from '@/components/icon';
 import { Mark } from '@/components/mark';
@@ -25,7 +26,7 @@ export default function Work() {
   }).sort((a, b) => b.at - a.at).slice(0, 30);
   const open = (e: Employee, at?: string) => goTo({ pathname: '/chat/[id]', params: { id: e.id, ...(at && { at }) } });
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: C.page }}><Sky />
       <Head title="شغل الفريق" />
       <ScrollView contentContainerStyle={{ paddingTop: 18, paddingBottom: inset.bottom + 24, gap: 26 }}>
         <View style={{ gap: 12 }}>

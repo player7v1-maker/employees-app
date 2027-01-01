@@ -1,15 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
+import type { EmpId } from '@/lib/employees';
 
 const P = {
-
-  wafi: 'M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 10v4M5 20v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M12 14v6',
-  khazen: 'M12 3.5l8 4.200v8.600l-8 4.200-8-4.200V7.700zM4 7.700l8 4.300 8-4.300M12 12v8.500',
-  faisal: 'M3 6.500h11v10H3zM14 10h4l3 3.500v3h-7M7 16.500a1.800 1.800 0 1 0 0 .1M17.500 16.500a1.800 1.800 0 1 0 0 .1',
-  mujib: 'M4 5h16v11h-8l-4.500 4v-4H4zM8 9.200h8M8 12h5',
-  rased: 'M12 3.500l7.500 3v5.500c0 4.500-3 7.300-7.500 8.800-4.500-1.500-7.500-4.300-7.500-8.800V6.500zM8.500 12l2.500 2.500 4.500-5',
-  basir: 'M5 20v-7M12 20V4.500M19 20V9.500',
-  tabea: 'M7 9V4h10v5M7 16.500H4V9h16v7.500h-3M7 14h10v6.500H7z',
-  taqni: 'M7.500 3h9v18h-9zM11 18h2',
 
   home: 'M4 11l8-7 8 7v8.500h-5.500V14h-5v5.500H4z',
   phone: 'M6.600 3.500 9 3l2 4.600-2 1.700a12 12 0 0 0 5.700 5.700l1.700-2L21 15l-.500 2.400A3 3 0 0 1 17.500 20 14 14 0 0 1 4 6.500a3 3 0 0 1 2.600-3z',
@@ -41,6 +33,8 @@ const P = {
   reply: 'M9 6l-5 5 5 5M4 11h10a6 6 0 0 1 6 6v1.500',
   days: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4M8.500 14.500h.1M12 14.500h.1M15.500 14.500h.1',
   list: 'M5 6.500h.1M5 12h.1M5 17.500h.1M9.500 6.500H20M9.500 12H20M9.500 17.500H20',
+  device: 'M7.500 3h9v18h-9zM11 18h2',
+  truck: 'M3 6.500h11v10H3zM14 10h4l3 3.500v3h-7M7 16.500a1.800 1.800 0 1 0 0 .1M17.500 16.500a1.800 1.800 0 1 0 0 .1',
   screen: 'M3.500 5h17v11h-17zM9 20h6M12 16v4',
   side: 'M3.500 5h17v14h-17zM14.500 5v14M17 9h1M17 12h1',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3.500v2.500M12 18v2.500M3.500 12H6M18 12h2.500M6 6l1.800 1.800M16.200 16.200 18 18M18 6l-1.800 1.800M7.800 16.200 6 18',
@@ -56,7 +50,7 @@ export type IconName = keyof typeof P | 'hangup';
 export function Icon({ name, size = 22, color, bold }: { name: IconName; size?: number; color: string; bold?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      {name === 'hangup' ? <Path d={FULL} fill={color} /> : <Path d={P[name]} fill="none" stroke={color} strokeWidth={bold ? 2.2 : 1.7} strokeLinecap="round" strokeLinejoin="round" />}
+      {name === 'hangup' ? <Path d={FULL} fill={color} /> : <><Path d={P[name]} fill="none" stroke={color} strokeWidth={bold ? 2.1 : 1.6} strokeLinecap="round" strokeLinejoin="round" /></>}
     </Svg>
   );
 }

@@ -13,13 +13,13 @@ struct EmployeesCard: WidgetBundle {
   }
 }
 
-private let red = Color(red: 0.902, green: 0.239, blue: 0.227), ink = Color(red: 0.075, green: 0.075, blue: 0.075)
+private let red = Color(red: 0.761, green: 0.165, blue: 0.212), soft = Color(red: 1, green: 0.612, blue: 0.635), ink = Color(red: 0.106, green: 0.094, blue: 0.122)
 
 struct CallWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: CallAttributes.self) { context in
       CardView(s: context.state)
-        .activityBackgroundTint(Color(red: 0.075, green: 0.075, blue: 0.075).opacity(0.86))
+        .activityBackgroundTint(ink.opacity(0.86))
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
@@ -27,11 +27,11 @@ struct CallWidget: Widget {
       } compactLeading: {
         Face(emp: context.state.emp, size: 22)
       } compactTrailing: {
-        Image(systemName: context.state.muted ? "mic.slash.fill" : "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(context.state.muted ? red : .white)
+        Image(systemName: context.state.muted ? "mic.slash.fill" : "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(context.state.muted ? soft : .white)
       } minimal: {
         Face(emp: context.state.emp, size: 22)
       }
-      .keylineTint(red)
+      .keylineTint(soft)
     }
   }
 }
@@ -45,7 +45,7 @@ struct CardView: View {
       Face(emp: s.emp, size: face)
       VStack(alignment: .leading, spacing: 3) {
         Text(s.name).font(.system(size: 20, weight: .bold, design: .default)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        status.font(.system(size: 15, weight: .medium)).foregroundStyle(s.muted ? Color(red: 1, green: 0.56, blue: 0.54) : Color(white: 0.72)).lineLimit(1)
+        status.font(.system(size: 15, weight: .medium)).foregroundStyle(s.muted ? soft : Color(white: 0.72)).lineLimit(1)
       }
       Spacer(minLength: 0)
       CardButton(intent: MuteCall(), icon: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? "فك الكتم" : "كتم المايك", size: button, fill: s.muted ? .white : Color(white: 1, opacity: 0.17), ink: s.muted ? .black : .white)
@@ -135,7 +135,7 @@ struct TeamView: View {
       }
     }
     .environment(\.layoutDirection, .rightToLeft)
-    .containerBackground(Color(red: 0.855, green: 0.851, blue: 0.831), for: .widget)
+    .containerBackground(LinearGradient(colors: [Color(red: 0.886, green: 0.839, blue: 1), Color(red: 0.984, green: 0.976, blue: 0.973), Color(red: 1, green: 0.890, blue: 0.835)], startPoint: .topTrailing, endPoint: .bottomLeading), for: .widget)
   }
 }
 

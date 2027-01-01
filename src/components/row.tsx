@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOutUp, LinearTransition } from 'react-native-
 import { DESK, MS } from '@/lib/desk';
 import type { Employee } from '@/lib/employees';
 import { flat } from '@/lib/rich';
-import { C } from '@/lib/theme';
+import { C, WHO } from '@/lib/theme';
 import { Icon } from './icon';
 import { Mark } from './mark';
 import { RoundButton, Soft } from './tap';
@@ -21,7 +21,7 @@ export function Row({ e, text, note, hot, done, drop, bell }: { e: Employee; tex
       <Soft accessibilityLabel={`${e.name}: ${text}، ${note}`} onPress={() => goTo(`/chat/${e.id}`)} containerStyle={{ flex: 1, minWidth: 0 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 7 }}>
         <Mark id={e.id} on={hot} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Text numberOfLines={1} style={{ flex: 1, color: C.text, fontSize: 15.5, lineHeight: 26, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text><Text numberOfLines={1} style={{ color: hot ? C.alert : C.sub, fontSize: 12.5, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{note}</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Text numberOfLines={1} style={{ flex: 1, color: C.text, fontSize: 15.5, lineHeight: 26, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text><Text numberOfLines={1} style={{ color: hot ? WHO[e.id].b : C.sub, fontSize: 12.5, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{note}</Text></View>
           <Text numberOfLines={done || drop ? 2 : 1} style={{ color: done || drop ? C.text : C.sub, fontSize: 14, lineHeight: 23, fontWeight: done ? '500' : '400', writingDirection: 'rtl', textAlign: 'right' }}>{one(text)}</Text>
         </View>
       </Soft>

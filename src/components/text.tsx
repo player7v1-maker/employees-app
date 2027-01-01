@@ -1,12 +1,12 @@
 import { createContext, use, type Ref } from 'react';
 import { StyleSheet, Text as Plain, TextInput as Field, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 
-export const FONTS = { A4: require('../../assets/fonts/Alexandria-Regular.ttf'), A5: require('../../assets/fonts/Alexandria-Medium.ttf'), A6: require('../../assets/fonts/Alexandria-SemiBold.ttf') };
+export const FONTS = { R3: require('../../assets/fonts/Readex-Light.ttf'), R4: require('../../assets/fonts/Readex-Regular.ttf'), R5: require('../../assets/fonts/Readex-Medium.ttf'), R6: require('../../assets/fonts/Readex-SemiBold.ttf') };
 const Inside = createContext(false);
-const face = (w: TextStyle['fontWeight']) => (+(w ?? 400) >= 700 || w === 'bold' ? 'A6' : +(w ?? 400) >= 500 ? 'A5' : 'A4');
+const face = (w: TextStyle['fontWeight'], inside: boolean) => { const n = w === 'bold' ? 700 : +(w ?? 400); return n >= 700 && inside ? 'R6' : n >= 500 ? 'R5' : n < 400 ? 'R3' : 'R4'; };
 const dress = (style: TextProps['style'], inside: boolean) => {
   const { fontWeight, ...rest } = StyleSheet.flatten(style) ?? {};
-  return fontWeight || !inside ? { ...rest, fontFamily: face(fontWeight) } : rest;
+  return fontWeight || !inside ? { ...rest, fontFamily: face(fontWeight, inside) } : rest;
 };
 
 const CAP = 1.3;

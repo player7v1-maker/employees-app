@@ -38,16 +38,16 @@ export function Nav({ now }: { now: Tab }) {
   const pill = useAnimatedStyle(() => ({ width: w.value, transform: [{ translateX: x.value }] })), tabs = TABS.filter((t) => FULL || t.id !== 'files');
   if (useLayout().wide) return null;
   return (
-    <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0, paddingHorizontal: 14, paddingBottom: bottom, paddingTop: 10, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, flexDirection: 'row', justifyContent: 'space-between' }}>
-      <View accessibilityRole="tablist" onLayout={(e) => { all.current = e.nativeEvent.layout.width; if (Object.keys(box.current).length === tabs.length) slide(); }} style={{ height: 62, borderRadius: 31, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', padding: 6, gap: 4 }}>
-        {moves && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 6, start: 0, height: 50, borderRadius: 25, backgroundColor: C.onInk }, pill]} />}
+    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, start: 0, end: 0, paddingHorizontal: 16, paddingBottom: bottom, paddingTop: 34, backgroundImage: 'linear-gradient(180deg, rgba(249,246,251,0), rgba(249,246,251,0.97) 42%, rgb(249,246,251) 70%)', flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View accessibilityRole="tablist" onLayout={(e) => { all.current = e.nativeEvent.layout.width; if (Object.keys(box.current).length === tabs.length) slide(); }} style={{ height: 64, borderRadius: 32, backgroundColor: C.solid, flexDirection: 'row', alignItems: 'center', padding: 6, boxShadow: '0 10px 30px -8px rgba(70,50,90,0.20)' }}>
+        {moves && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 6, start: 0, height: 52, borderRadius: 26, backgroundColor: C.wash }, pill]} />}
         {tabs.map((t) => { const on = t.id === now; return (
-          <Pressable key={t.id} accessibilityRole="tab" accessibilityLabel={t.say} accessibilityState={{ selected: on }} onPress={() => go(t.id)} onLayout={(e) => { box.current[t.id] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (Object.keys(box.current).length === tabs.length) slide(); }} style={({ pressed }) => ({ height: 50, minWidth: 58, borderRadius: 25, paddingHorizontal: on ? 18 : 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on && !moves ? C.onInk : undefined, opacity: pressed && !on ? 0.6 : 1 })}>
-            <Icon name={t.icon} size={22} color={on ? C.ink : C.onInk} />{on && <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ color: C.ink, fontSize: 14, lineHeight: 23, fontWeight: '500' }}>{t.name}</Text>}
+          <Pressable key={t.id} accessibilityRole="tab" accessibilityLabel={t.say} accessibilityState={{ selected: on }} onPress={() => go(t.id)} onLayout={(e) => { box.current[t.id] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (Object.keys(box.current).length === tabs.length) slide(); }} style={({ pressed }) => ({ height: 52, width: 80, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: on && !moves ? C.wash : undefined, opacity: pressed && !on ? 0.6 : 1 })}>
+            <Icon name={t.icon} size={22} color={on ? C.ink : C.sub} /><Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ color: on ? C.ink : C.sub, fontSize: 12.5, lineHeight: 19, fontWeight: on ? '500' : '400' }}>{t.name}</Text>
           </Pressable>
         ); })}
       </View>
-      <RoundButton label={`اتصل على ${boss.name}`} size={62} color={C.ink} onPress={() => dial(boss.id)}><Icon name="phone" size={24} color={C.onInk} /></RoundButton>
+      <RoundButton label={`اتصل على ${boss.name}`} size={64} color={C.ink} onPress={() => dial(boss.id)}><Icon name="phone" size={24} color={C.onInk} /></RoundButton>
     </View>
   );
 }

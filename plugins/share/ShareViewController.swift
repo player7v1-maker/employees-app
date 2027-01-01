@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    view.backgroundColor = UIColor(red: 0.855, green: 0.851, blue: 0.831, alpha: 1)
-    words.textColor = UIColor(red: 0.075, green: 0.075, blue: 0.075, alpha: 1)
+    view.backgroundColor = UIColor(red: 0.984, green: 0.976, blue: 0.973, alpha: 1)
+    words.textColor = UIColor(red: 0.106, green: 0.094, blue: 0.122, alpha: 1)
     words.font = .systemFont(ofSize: 19, weight: .semibold)
     words.textAlignment = .center
     words.numberOfLines = 0

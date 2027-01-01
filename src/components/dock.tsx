@@ -5,15 +5,15 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring
 import { FULL } from '@modules/employee-call';
 import { useCall } from '@/lib/call';
 import type { Employee } from '@/lib/employees';
-import { useRoom } from '@/lib/desk';
 import { C } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 import { buzz } from './tap';
 import { Text } from './text';
 import { WaveLine } from './wave';
 
-export function Dock({ e, tip, compact }: { e: Employee; tip?: string; compact?: boolean }) {
-  const { call, wave, sendNow, hold, hush, mute } = useCall();
+export type Voice = ReturnType<typeof useVoice>;
+export function useVoice(e: Employee, tip?: string, typing?: boolean) {
+  const { call, sendNow, hold, hush, mute } = useCall();
   const [sent, setSent] = useState(false), [holding, setHolding] = useState(false), [note, setNote] = useState(''), [idle, setIdle] = useState(false);
   const now = call.state, muted = !!call.muted && now === 'listening' && !holding, unsent = !!call.unsent && !call.hearing;
 
@@ -30,8 +30,10 @@ export function Dock({ e, tip, compact }: { e: Employee; tip?: string; compact?:
 
   useEffect(() => { if (!sent) return; const t = setTimeout(() => { setSent(false); setNote('ما سمعت شي، تكلم وأرسل'); }, FULL ? 900 : 1400); return () => clearTimeout(t); }, [sent]);
 
+  const stop = now === 'thinking' && !holding && FULL;
   const tap = () => {
 
+    if (stop) { if (Date.now() - changed.current > 900) { buzz(); hush(); } return; }
     if (busy || held || Date.now() - changed.current < 500) return;
     if (muted) { buzz(); return mute(false); }
     if (his) { if (FULL) { buzz(); hush(); } return; }
@@ -50,51 +52,44 @@ export function Dock({ e, tip, compact }: { e: Employee; tip?: string; compact?:
     : held ? FULL ? 'واقفة مؤقتًا، وترجع لحالها' : 'واقفة مؤقتًا'
     : now === 'connecting' ? 'يتصل…'
     : busy ? call.doing ? `${call.doing}…` : 'يفكر…'
-    : his ? `${e.name} يتكلم`
-    : muted ? 'المايك مكتوم، ما أسمعك'
+    : his ? 'يتكلم'
+    : typing && muted ? 'تكتب، والمايك مقفول'
+    : muted ? 'المايك مكتوم'
     : unsent ? 'كلامك ما وصل'
     : call.hearing ? (call.manual ? 'أسمعك، وأرسل إذا خلصت' : 'أسمعك')
     : !FULL ? 'أسمعك، وأرسل إذا خلصت'
     : idle ? 'كلامك طويل؟ اضغط مطولًا' : 'تكلم، أسمعك';
-  const [label, icon, hint]: [string, IconName, string] = muted ? ['افتحه', 'mic', 'فك الكتم'] : his ? ['قاطعه', 'hand', `سكّت ${e.name} ويسمعك`] : unsent ? ['أعده', 'up', 'أعد إرسال كلامك'] : ['أرسل', 'up', 'أرسل كلامك الحين'];
-  const bright = live || muted || (unsent && mine);
+  const hint = stop ? `وقّف ${e.name}` : muted ? 'فك الكتم' : his ? `سكّت ${e.name} ويسمعك` : unsent ? 'أعد إرسال كلامك' : 'أرسل كلامك الحين';
 
-  const { width: w, height: h } = useRoom(), width = w - 28, height = compact ? 26 : h < 700 ? 64 : 104;
+  const icon: IconName | undefined = stop ? 'x' : muted ? 'micOff' : his && FULL ? 'hand' : unsent || holding || (live && (call.manual || !FULL)) ? 'up' : undefined;
+  const alert = muted || (unsent && mine) || holding;
+  return { text, hint, icon, tap, press, busy, his, live, held, holding, alert, stop };
+}
+
+export function VoicePill({ v, reading, onStop }: { v: Voice;  reading?: boolean; onStop?: () => void }) {
+  const { wave } = useCall();
   const grow = useSharedValue(1);
-  useEffect(() => { grow.value = withSpring(holding ? 1.02 : 1, { damping: 14, stiffness: 260 }); }, [holding, grow]);
+  useEffect(() => { grow.value = withSpring(v.holding ? 1.06 : 1, { damping: 14, stiffness: 260 }); }, [v.holding, grow]);
   const body = useAnimatedStyle(() => ({ transform: [{ scale: grow.value }] }));
-  const pill = { minHeight: 44, minWidth: 92, paddingHorizontal: 16, borderRadius: 14, borderCurve: 'continuous', flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' } as const;
-
+  const icon = reading ? 'x' : v.icon;
   return (
-    <Animated.View style={[{ marginHorizontal: 14 }, body]}>
-      <Pressable accessible={now !== 'thinking'} accessibilityRole="button" accessibilityLabel={busy || held || (his && !FULL) ? text : hint} accessibilityHint={FULL ? 'ضغطة مطولة: تتكلم براحتك، وأول ما تفك ينرسل' : undefined} accessibilityLiveRegion="polite" delayLongPress={260} pressRetentionOffset={400}
-        onPress={tap} onLongPress={() => press(true)} onPressOut={() => press(false)}
-        style={({ pressed }) => ({ backgroundColor: C.ink, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden', opacity: pressed && !holding ? 0.9 : 1 })}>
-        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: compact ? 48 : 64, paddingStart: 20, paddingEnd: 12, paddingTop: compact ? 6 : 10, paddingBottom: compact ? 0 : 4 }}>
-          <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: unsent && mine && !note ? C.alertInk : C.onInk, fontSize: 15, lineHeight: 25, writingDirection: 'rtl', textAlign: 'right' }}>{text}</Text></View>
-          {now === 'thinking' && !holding ? FULL && (
-            <Animated.View key="stop" entering={FadeIn.delay(700).duration(200)} exiting={FadeOut.duration(80)}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`وقّف ${e.name}`} hitSlop={14} onPress={() => { if (Date.now() - changed.current > 900) { buzz(); hush(); } }}
-                style={({ pressed }) => [pill, { backgroundColor: C.key, opacity: pressed ? 0.6 : 1 }]}><Text style={{ color: C.onInk, fontSize: 15, lineHeight: 24, fontWeight: '500' }}>وقّفه</Text></Pressable>
-            </Animated.View>
-          ) : !busy && !held && (FULL || !his) ? (
-            <Animated.View key="send" pointerEvents="none" entering={FadeIn.duration(160)} style={[pill, { backgroundColor: bright ? C.onInk : C.key }]}>
-              <Text style={{ color: bright ? C.ink : C.onInk, fontSize: 15, lineHeight: 24, fontWeight: '700' }}>{label}</Text><Icon name={icon} size={19} color={bright ? C.ink : C.onInk} />
-            </Animated.View>
-          ) : null}
-        </View>
-        <View pointerEvents="none" style={{ paddingBottom: compact ? 6 : 10 }}><WaveLine wave={wave} busy={busy} lit={live || his} width={width} height={height} /></View>
+    <Animated.View entering={FadeIn.duration(200)} style={body}>
+      <Pressable accessibilityRole="button" accessibilityLabel={reading ? 'وقّف القراية' : !v.stop && (v.busy || v.held || (v.his && !FULL)) ? v.text : v.hint} accessibilityHint={!reading && FULL ? 'ضغطة مطولة: تتكلم براحتك، وأول ما تفك ينرسل' : undefined} delayLongPress={260} pressRetentionOffset={400}
+        onPress={reading ? () => { buzz(); onStop?.(); } : v.tap} onLongPress={reading ? undefined : () => v.press(true)} onPressOut={reading ? undefined : () => v.press(false)}
+        style={({ pressed }) => ({ height: 46, borderRadius: 23, borderCurve: 'continuous', backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 4, paddingStart: icon ? 10 : 12, paddingEnd: 10, overflow: 'hidden', opacity: pressed && !v.holding ? 0.8 : 1 })}>
+        {icon && <Animated.View key={icon} entering={FadeIn.duration(140)} exiting={FadeOut.duration(90)} pointerEvents="none"><Icon name={icon} size={17} color={v.alert ? C.alertInk : C.onInk} bold={icon === 'up' || icon === 'x'} /></Animated.View>}
+        <View pointerEvents="none"><WaveLine wave={wave} busy={v.busy} lit={v.live || v.his} width={icon ? 54 : 62} height={30} /></View>
       </Pressable>
     </Animated.View>
   );
 }
 
-export function Asks({ e, onAsk, pad = 14, ink }: { e: Employee; onAsk: (text: string) => void; pad?: number; ink?: boolean }) {
+export function Asks({ e, onAsk, pad = 14 }: { e: Employee; onAsk: (text: string) => void; pad?: number }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: pad }}>
       {e.asks.map(([label, text]) => (
-        <Pressable key={label} accessibilityRole="button" accessibilityLabel={text} onPress={() => { buzz(); onAsk(text); }} style={({ pressed }) => ({ minHeight: 44, borderRadius: 14, borderCurve: 'continuous', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: ink ? C.key : C.card, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ color: ink ? C.onInk : C.text, fontSize: 14, lineHeight: 23, fontWeight: '500' }}>{label}</Text>
+        <Pressable key={label} accessibilityRole="button" accessibilityLabel={text} onPress={() => { buzz(); onAsk(text); }} style={({ pressed }) => ({ minHeight: 44, borderRadius: 24, borderCurve: 'continuous', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: C.card, opacity: pressed ? 0.6 : 1 })}>
+          <Text style={{ color: C.text, fontSize: 14, lineHeight: 23, fontWeight: '500' }}>{label}</Text>
         </Pressable>
       ))}
     </ScrollView>

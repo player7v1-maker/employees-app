@@ -18,7 +18,7 @@ import { Text, TextInput } from './text';
 import { goTo } from '@/lib/go';
 
 type Press = { pressed: boolean; hovered?: boolean };
-const SOFT = 'rgba(19,19,19,0.06)', MARK = 'app/plan';
+const SOFT = 'rgba(38,30,48,0.06)', MARK = 'app/plan';
 const count = (n: number, one: string, two: string, many: string) => (n === 1 ? one : n === 2 ? two : n < 11 ? `${n} ${many}` : `${n} ${one}`);
 const howMany = (n: number) => count(n, 'مهمة', 'مهمتين', 'مهام');
 
@@ -64,8 +64,8 @@ export function Add({ day, onDay, focus }: { day?: string; onDay?: (d?: string) 
   const go = () => { if (!lines.length) return; buzz(); const made = P.write(text, day); setText(''); onDay?.(undefined); did(made.length > 1 ? `انحطت ${howMany(made.length)}` : made[0].d ? `انحطت ${P.when(made[0])}` : 'انحطت بدون يوم', [], made.map((t) => t.id)); };
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: 15, borderCurve: 'continuous', backgroundColor: SOFT, paddingStart: 14, paddingEnd: 5 }}>
-        <TextInput ref={box} autoFocus={focus} accessibilityLabel="اكتب مهمة بكلامك" value={text} onChangeText={setText} onSubmitEditing={go} submitBehavior="submit" returnKeyType="done" placeholder={day ? `وش عليك ${P.name(day)}؟` : 'الخميس أكلم مصنع العلبة 4 العصر'} placeholderTextColor="#76746D" style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 15, minHeight: 44, textAlign: 'right', writingDirection: 'rtl', ...(DESK && { outlineStyle: 'none' as never }) }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: 24, borderCurve: 'continuous', backgroundColor: SOFT, paddingStart: 14, paddingEnd: 5 }}>
+        <TextInput ref={box} autoFocus={focus} accessibilityLabel="اكتب مهمة بكلامك" value={text} onChangeText={setText} onSubmitEditing={go} submitBehavior="submit" returnKeyType="done" placeholder={day ? `وش عليك ${P.name(day)}؟` : 'الخميس أكلم مصنع العلبة 4 العصر'} placeholderTextColor={C.sub} style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 15, minHeight: 44, textAlign: 'right', writingDirection: 'rtl', ...(DESK && { outlineStyle: 'none' as never }) }} />
         {!!lines.length && <RoundButton label="حطها في أيامي" size={36} color={C.ink} onPress={go}><Icon name="check" size={18} color={C.onInk} bold /></RoundButton>}
       </View>
       {(!!at || !!day) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, paddingHorizontal: 6 }}>
@@ -83,7 +83,7 @@ function Tick({ t, on, press, size = 18 }: { t: Shown; on: boolean; press: () =>
   const line = useAnimatedProps(() => ({ strokeDashoffset: draw.value })), body = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!t.done }} accessibilityLabel={`${t.done ? 'رجّعها' : 'خلصت'}: ${t.t}`} hitSlop={DESK ? 6 : 13} onPress={press} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-      {({ hovered }: Press) => <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.6, borderColor: t.done ? C.mine : C.text, backgroundColor: t.done ? C.mine : on ? C.ink : hovered ? 'rgba(19,19,19,0.14)' : undefined, alignItems: 'center', justifyContent: 'center' }, body]}>
+      {({ hovered }: Press) => <Animated.View style={[{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.6, borderColor: t.done ? C.mine : C.sub, backgroundColor: t.done ? C.mine : on ? C.ink : hovered ? 'rgba(38,30,48,0.14)' : undefined, alignItems: 'center', justifyContent: 'center' }, body]}>
         {on && <Svg width={size * 0.72} height={size * 0.72} viewBox="0 0 24 24"><Stroke animatedProps={line} d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20 20" /></Svg>}
       </Animated.View>}
     </Pressable>
@@ -107,7 +107,7 @@ function Item({ t, on, open, big, note, rule }: { t: Shown; on?: boolean; open: 
   const lh = big ? 26 : 20;
   return (
     <Animated.View {...flow}>
-    {rule && <View style={{ height: 1, marginStart: 34, backgroundColor: 'rgba(19,19,19,0.09)' }} />}
+    {rule && <View style={{ height: 1, marginStart: 34, backgroundColor: 'rgba(38,30,48,0.09)' }} />}
     <View ref={ref} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: big ? 12 : 7, minHeight: big ? 46 : undefined, paddingVertical: big ? 10 : 4, paddingHorizontal: big ? 0 : 5, borderRadius: 10, backgroundColor: on ? SOFT : undefined, opacity: t.ghost ? 0.5 : 1 }}>
       <View style={{ paddingTop: 2 }}>{t.ghost ? <View style={{ width: big ? 22 : 15, height: big ? 22 : 15, borderRadius: 11, borderWidth: 1.4, borderStyle: 'dashed', borderColor: C.sub }} /> : <Tick t={t} on={done} press={press} size={big ? 22 : 15} />}</View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${t.t}${more && `، ${more}`}، عدّلها`} onPress={open} style={({ pressed }) => ({ flex: 1, minWidth: 0, opacity: pressed ? 0.6 : 1 })}>
@@ -122,7 +122,7 @@ function Item({ t, on, open, big, note, rule }: { t: Shown; on?: boolean; open: 
   );
 }
 
-const Chip = ({ label, on, onPress, say }: { label: string; on?: boolean; onPress: () => void; say?: string }) => <Pressable accessibilityRole="button" accessibilityLabel={say ?? label} accessibilityState={{ selected: !!on }} onPress={() => { buzz(); onPress(); }} style={({ pressed, hovered }: Press) => ({ height: DESK ? 34 : 42, borderRadius: DESK ? 11 : 13, borderCurve: 'continuous', paddingHorizontal: 13, justifyContent: 'center', backgroundColor: on ? C.ink : hovered ? 'rgba(19,19,19,0.12)' : SOFT, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: on ? C.onInk : C.text, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>{label}</Text></Pressable>;
+const Chip = ({ label, on, onPress, say }: { label: string; on?: boolean; onPress: () => void; say?: string }) => <Pressable accessibilityRole="button" accessibilityLabel={say ?? label} accessibilityState={{ selected: !!on }} onPress={() => { buzz(); onPress(); }} style={({ pressed, hovered }: Press) => ({ height: DESK ? 34 : 42, borderRadius: DESK ? 11 : 13, borderCurve: 'continuous', paddingHorizontal: 13, justifyContent: 'center', backgroundColor: on ? C.ink : hovered ? 'rgba(38,30,48,0.12)' : SOFT, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: on ? C.onInk : C.text, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>{label}</Text></Pressable>;
 const Line = ({ name, children }: { name: string; children: ReactNode }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Text style={{ width: 52, color: C.sub, fontSize: 13, lineHeight: 21, textAlign: 'right' }}>{name}</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>{children}</ScrollView></View>;
 
 export function Edit({ id, close, card }: { id: string; close: () => void; card?: boolean }) {
@@ -135,7 +135,7 @@ export function Edit({ id, close, card }: { id: string; close: () => void; card?
   const k = P.today(), days = Array.from({ length: 8 }, (_, i) => P.plus(k, i)), far = t.d && !days.includes(t.d) ? t.d : undefined, step = (n: number) => P.edit(id, { d: t.d ?? k, h: Math.max(0, Math.min(1425, (t.h ?? 960) + n)) });
   const give = (e: (typeof EMPLOYEES)[number]) => { keep(); const on = t.e === e.id; P.edit(id, { e: on ? undefined : e.id }); if (!on) { send(e.id, `هذي من خطة أيامي، سوّها لي: ${latest.current.trim() || t.t}${t.d ? `\nموعدها: ${P.when(t)}` : ''}`); did(`راحت ل${e.name}`, []); } };
   return (
-    <View style={{ gap: 10, padding: 14, borderRadius: 18, borderCurve: 'continuous', backgroundColor: card ? C.card : '#fff' }}>
+    <View style={{ gap: 10, padding: 14, borderRadius: 18, borderCurve: 'continuous', backgroundColor: card ? C.card : C.solid }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <TextInput accessibilityLabel="المهمة" value={text} onChangeText={(x) => { mine.current = true; setText(x); }} onBlur={keep} onSubmitEditing={() => { keep(); close(); }} submitBehavior="blurAndSubmit" returnKeyType="done" style={{ flex: 1, minWidth: 0, color: C.text, fontSize: 16, minHeight: 40, textAlign: 'right', writingDirection: 'rtl', ...(DESK && { outlineStyle: 'none' as never }) }} />
         <Link label="احذفها" red onPress={() => { close(); remove(t); }} /><RoundButton label="تم التعديل" size={38} onPress={() => { keep(); close(); }}><Icon name="x" size={17} color={C.sub} /></RoundButton>
@@ -156,8 +156,8 @@ function Column({ k, list, first, sel, setSel, edit, setEdit }: { k: string; lis
   const ref = useRef<ComponentRef<typeof View>>(null), over = useDrop(ref, k), tight = useLayout().room < 880, here = k === P.today(), all = P.dayOf(list, k), away = P.off(list, k), [more, setMore] = useState(false), show = more ? all : all.slice(0, 5), open = all.filter((t) => !t.done).length;
   useRight(ref, () => [['حط مهمة هنا', () => setSel(k)], [away ? 'مو إجازة' : 'خلّه إجازة', () => P.setOff(k, !away)], [`كل ${P.DAYS[P.date(k).getDay()]} إجازة`, () => P.setOff(k, true, true)]]);
   return (
-    <View ref={ref} style={{ flex: here ? 1.45 : 1, minWidth: 0, gap: 6, paddingHorizontal: 5, paddingVertical: 8, borderRadius: here || over ? 16 : 0, borderStartWidth: first || here ? 0 : 1, borderColor: 'rgba(19,19,19,0.07)', backgroundColor: over ? 'rgba(19,19,19,0.10)' : here ? '#fff' : undefined }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${P.name(k)}، ${away ? 'إجازة' : open ? howMany(open) : 'فاضي'}، حط فيه مهمة`} accessibilityState={{ selected: sel === k }} onPress={() => setSel(sel === k ? undefined : k)} style={({ pressed, hovered }: Press) => ({ flexDirection: 'row', alignItems: 'center', gap: tight ? 2 : 7, minHeight: 38, paddingHorizontal: tight ? 0 : 5, borderRadius: 11, backgroundColor: sel === k ? 'rgba(19,19,19,0.10)' : hovered ? SOFT : undefined, opacity: pressed ? 0.6 : 1 })}>
+    <View ref={ref} style={{ flex: here ? 1.45 : 1, minWidth: 0, gap: 6, paddingHorizontal: 5, paddingVertical: 8, borderRadius: here || over ? 16 : 0, borderStartWidth: first || here ? 0 : 1, borderColor: 'rgba(38,30,48,0.07)', backgroundColor: over ? 'rgba(38,30,48,0.10)' : here ? C.solid : undefined }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${P.name(k)}، ${away ? 'إجازة' : open ? howMany(open) : 'فاضي'}، حط فيه مهمة`} accessibilityState={{ selected: sel === k }} onPress={() => setSel(sel === k ? undefined : k)} style={({ pressed, hovered }: Press) => ({ flexDirection: 'row', alignItems: 'center', gap: tight ? 2 : 7, minHeight: 38, paddingHorizontal: tight ? 0 : 5, borderRadius: 11, backgroundColor: sel === k ? 'rgba(38,30,48,0.10)' : hovered ? SOFT : undefined, opacity: pressed ? 0.6 : 1 })}>
         <View style={{ minWidth: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: here ? C.ink : undefined }}><Text style={{ color: here ? C.onInk : away ? C.sub : C.text, fontSize: 15, lineHeight: 24, fontWeight: '700' }}>{P.date(k).getDate()}</Text></View>
         <Text numberOfLines={1} style={{ flex: 1, color: here ? C.text : C.sub, fontSize: tight ? 11.5 : 12.5, lineHeight: 20, fontWeight: here ? '700' : '500', textAlign: 'right' }}>{here ? 'اليوم' : k === P.plus(P.today(), 1) ? 'بكرة' : P.DAYS[P.date(k).getDay()].slice(tight ? 2 : 0)}</Text>
       </Pressable>
@@ -172,7 +172,7 @@ function Pill({ t, open, on, red }: { t: Task; open: () => void; on: boolean; re
   const { on: done, press } = useDone(t);
   const ref = useRef<ComponentRef<typeof View>>(null); useDrag(ref, t.id, true); useRight(ref, menu(t, open));
   return (
-    <View ref={ref} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, maxWidth: 320, borderRadius: 12, paddingHorizontal: 11, backgroundColor: on ? 'rgba(19,19,19,0.13)' : SOFT }}>
+    <View ref={ref} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, maxWidth: 320, borderRadius: 12, paddingHorizontal: 11, backgroundColor: on ? 'rgba(38,30,48,0.13)' : SOFT }}>
       <Tick t={t} on={done} press={press} size={15} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${t.t}${t.d ? `، من ${P.name(t.d)}` : ''}، عدّلها`} onPress={open} style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', gap: 7, opacity: pressed ? 0.6 : 1 })}><Text numberOfLines={1} style={{ flexShrink: 1, color: done ? C.sub : C.text, fontSize: 13, lineHeight: 21, fontWeight: '500', textAlign: 'right', ...(done && { textDecorationLine: 'line-through' }) }}>{t.t}</Text>{red && <Text style={{ color: C.alert, fontSize: 12, lineHeight: 21 }}>{P.name(t.d!)}</Text>}</Pressable>
     </View>
@@ -192,12 +192,12 @@ export function Board() {
         <Bar all={P.dayOf(list, k)} />
         <View style={{ flexDirection: 'row', alignItems: 'center' }}><RoundButton label="الأسبوع اللي قبل" size={34} onPress={() => setWeek(week - 1)}><Icon name="back" size={17} color={C.text} /></RoundButton><Pressable accessibilityRole="button" accessibilityLabel="ارجع لهالأسبوع" disabled={!week} onPress={() => setWeek(0)}><Text style={{ minWidth: 96, textAlign: 'center', color: week ? C.text : C.sub, fontSize: 12.5, lineHeight: 20, fontWeight: week ? '700' : '500' }}>{`${P.date(a).getDate()}${P.month(a) === P.month(b) ? '' : ` ${P.month(a)}`} - ${P.date(b).getDate()} ${P.month(b)}`}</Text></Pressable><RoundButton label="الأسبوع الجاي" size={34} onPress={() => setWeek(week + 1)}><View style={{ transform: [{ rotate: '180deg' }] }}><Icon name="back" size={17} color={C.text} /></View></RoundButton></View>
       </View>
-      <View style={{ borderRadius: 22, borderCurve: 'continuous', backgroundColor: C.card, padding: 14, gap: 12 }}>
+      <View style={{ borderRadius: 28, borderCurve: 'continuous', backgroundColor: C.card, padding: 14, gap: 12 }}>
       <Add day={sel} onDay={setSel} />
       {late.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><Text style={{ color: C.alert, fontSize: 13.5, lineHeight: 22, fontWeight: '700' }}>{`متأخر ${late.length}`}</Text>{late.slice(0, 6).map((t) => <Pill key={t.id} t={t} red on={edit === t.id} open={() => setEdit(edit === t.id ? undefined : t.id)} />)}{late.length > 6 && <Link label={`و${late.length - 6} بعد`} onPress={() => goTo('/plan')} />}<Spread list={list} /></View>}
       <View style={{ flexDirection: 'row', minHeight: 138 }}>{days.map((d, i) => <Column key={d} k={d} list={list} first={!i || days[i - 1] === k} sel={sel} setSel={setSel} edit={edit} setEdit={setEdit} />)}</View>
       {!!edit && <Edit key={edit} id={edit} close={() => setEdit(undefined)} />}
-      <View ref={free} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 36, borderRadius: 12, backgroundColor: over ? 'rgba(19,19,19,0.10)' : undefined }}><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>بدون يوم</Text>{loose.slice(0, 8).map((t) => <Pill key={t.id} t={t} on={edit === t.id} open={() => setEdit(edit === t.id ? undefined : t.id)} />)}{loose.length > 8 && <Link label={`و${loose.length - 8} بعد`} onPress={() => goTo('/plan')} />}{!loose.length && <Text style={{ color: '#76746D', fontSize: 13, lineHeight: 21 }}>اللي ما حددت يومها تجي هنا، واسحبها لأي يوم.</Text>}</View>
+      <View ref={free} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 36, borderRadius: 12, backgroundColor: over ? 'rgba(38,30,48,0.10)' : undefined }}><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, fontWeight: '500' }}>بدون يوم</Text>{loose.slice(0, 8).map((t) => <Pill key={t.id} t={t} on={edit === t.id} open={() => setEdit(edit === t.id ? undefined : t.id)} />)}{loose.length > 8 && <Link label={`و${loose.length - 8} بعد`} onPress={() => goTo('/plan')} />}{!loose.length && <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>اللي ما حددت يومها تجي هنا، واسحبها لأي يوم.</Text>}</View>
       </View>
     </View>
   );
@@ -209,7 +209,7 @@ function Bar({ all, wide }: { all: Shown[]; wide?: boolean }) {
   const style = useAnimatedStyle(() => ({ width: `${go.value * 100}%` })); if (!n) return null;
   return (
     <View accessible accessibilityLabel={`خلصت ${n} من ${real.length}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ ...(wide ? { flex: 1 } : { width: 90 }), height: 6, borderRadius: 3, backgroundColor: '#DFDED9', overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: C.ink }, style]} /></View>
+      <View style={{ ...(wide ? { flex: 1 } : { width: 90 }), height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: C.ink }, style]} /></View>
       <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{n === real.length ? 'خلصت كلها' : `${n} من ${real.length}`}</Text>
     </View>
   );
@@ -223,13 +223,13 @@ export function Week() {
   return (
     <View style={{ gap: 10 }}>
       <Title more={<More label={late.length ? `متأخر ${late.length}` : 'كلها'} say={late.length ? `كل أيامي، ${howMany(late.length)} متأخرة` : 'كل أيامي'} red={!!late.length} onPress={() => page()} />}>أيامي</Title>
-      <Animated.View {...flow} style={{ marginHorizontal: 14, padding: 14, borderRadius: 24, borderCurve: 'continuous', backgroundColor: C.card, gap: 8 }}>
+      <Animated.View {...flow} style={{ marginHorizontal: 16, padding: 16, borderRadius: 30, borderCurve: 'continuous', backgroundColor: C.card, gap: 8 }}>
         <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flexDirection: 'row' }}>
           {wide > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 21, start: (wide / 7 - 38) / 2, width: 38, height: 38, borderRadius: 19, backgroundColor: C.ink }, spot]} />}
           {Array.from({ length: 7 }, (_, j) => P.plus(k, j)).map((d) => { const on = d === day, n = P.dayOf(list, d).filter((t) => !t.done).length, away = P.off(list, d); return (
           <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${P.name(d)}، ${away ? 'إجازة' : n ? howMany(n) : 'فاضي'}`} onPress={() => { tock(); setSel(d); }} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
             <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ color: on ? C.text : C.sub, fontSize: 11, lineHeight: 18, fontWeight: on ? '700' : '400' }}>{d === k ? 'اليوم' : P.DAYS[P.date(d).getDay()].slice(2)}</Text>
-            <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}><Text maxFontSizeMultiplier={1.1} style={{ color: on ? C.onInk : away ? '#76746D' : C.text, fontSize: 16, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{P.date(d).getDate()}</Text></View>
+            <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}><Text maxFontSizeMultiplier={1.1} style={{ color: on ? C.onInk : away ? C.sub : C.text, fontSize: 16, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{P.date(d).getDate()}</Text></View>
             <View style={{ flexDirection: 'row', gap: 3, height: 5 }}>{Array.from({ length: Math.min(3, n) }, (_, j) => <View key={j} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: on ? C.text : C.mine }} />)}</View>
           </Pressable>); })}</View>
         <Animated.View key={day} entering={FadeIn.duration(MS(220))} style={{ gap: 6 }}>
@@ -239,7 +239,7 @@ export function Week() {
           {!open.length && !all.length && <Text style={{ color: C.sub, fontSize: 14, lineHeight: 24, textAlign: 'right' }}>{P.off(list, day) ? 'إجازة' : `ما عليك شي ${P.name(day)}`}</Text>}
           {!!next && !here && <Text numberOfLines={1} style={{ color: C.sub, fontSize: 13, lineHeight: 21, textAlign: 'right' }}>{`الجاي: ${soon(list, now)}`}</Text>}
         </Animated.View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`حط مهمة ${P.name(day)}`} onPress={() => page({ day })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 14, borderRadius: 15, borderCurve: 'continuous', backgroundColor: SOFT, opacity: pressed ? 0.6 : 1 })}><Icon name="plus" size={17} color={C.text} /><Text style={{ color: C.sub, fontSize: 14, lineHeight: 23 }}>{`وش عليك ${P.name(day)}؟`}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`حط مهمة ${P.name(day)}`} onPress={() => page({ day })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 14, borderRadius: 24, borderCurve: 'continuous', backgroundColor: SOFT, opacity: pressed ? 0.6 : 1 })}><Icon name="plus" size={17} color={C.text} /><Text style={{ color: C.sub, fontSize: 14, lineHeight: 23 }}>{`وش عليك ${P.name(day)}؟`}</Text></Pressable>
       </Animated.View>
     </View>
   );
@@ -252,7 +252,7 @@ export function Agenda({ day, id }: { day?: string; id?: string }) {
   const head = (d: string) => <Pressable accessibilityRole="button" accessibilityLabel={`${P.name(d)}، حط فيه مهمة`} onPress={() => { buzz(); setSel(sel === d ? undefined : d); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'baseline', gap: 9, minHeight: 34, opacity: pressed ? 0.6 : 1 })}><Text style={{ color: C.text, fontSize: 17, lineHeight: 28, fontWeight: '700' }}>{P.name(d)}</Text><Text style={{ color: C.sub, fontSize: 13, lineHeight: 21 }}>{[P.name(d) !== `${P.DAYS[P.date(d).getDay()]} ${P.date(d).getDate()} ${P.month(d)}` && `${P.date(d).getDate()} ${P.month(d)}`, P.off(list, d) && 'إجازة'].filter(Boolean).join(' · ')}</Text></Pressable>;
   return (
     <View style={{ gap: 24, paddingHorizontal: 20 }}>
-      <View style={{ marginHorizontal: -6, backgroundColor: C.card, borderRadius: 20, borderCurve: 'continuous', padding: 6 }}><Add day={sel} onDay={setSel} focus={!!day} /></View>
+      <View style={{ marginHorizontal: -6, backgroundColor: C.card, borderRadius: 28, borderCurve: 'continuous', padding: 6 }}><Add day={sel} onDay={setSel} focus={!!day} /></View>
       {late.length > 0 && <View style={{ gap: 4 }}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text style={{ color: C.alert, fontSize: 17, lineHeight: 28, fontWeight: '700' }}>{`متأخر ${late.length}`}</Text><Spread list={list} /></View>{rows(late, (t) => P.name(t.d!))}</View>}
       {days.map(({ d, all }) => <View key={d} style={{ gap: 4 }}>{head(d)}{rows(all)}{!all.length && !P.off(list, d) && <Text style={{ color: C.sub, fontSize: 14, lineHeight: 24, textAlign: 'right' }}>ما عليك شي اليوم.</Text>}</View>)}
       {loose.length > 0 && <View style={{ gap: 4 }}><Text style={{ color: C.text, fontSize: 17, lineHeight: 28, fontWeight: '700', textAlign: 'right' }}>بدون يوم</Text>{rows(loose)}</View>}
