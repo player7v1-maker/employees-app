@@ -8,7 +8,7 @@ import * as P from '@/lib/plan';
 import type { Shown, Task } from '@/lib/plan';
 import { useRight } from '@/lib/right';
 import { useStore } from '@/lib/store';
-import { C } from '@/lib/theme';
+import { C, fill } from '@/lib/theme';
 import { span } from '@/lib/time';
 import { More, Title } from './head';
 import { Icon } from './icon';
@@ -209,7 +209,7 @@ function Bar({ all, wide }: { all: Shown[]; wide?: boolean }) {
   const style = useAnimatedStyle(() => ({ width: `${go.value * 100}%` })); if (!n) return null;
   return (
     <View accessible accessibilityLabel={`خلصت ${n} من ${real.length}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ ...(wide ? { flex: 1 } : { width: 90 }), height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: C.ink }, style]} /></View>
+      <View style={{ ...(wide ? { flex: 1 } : { width: 90 }), height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' }}><Animated.View style={[{ height: 6, borderRadius: 3, ...fill() }, style]} /></View>
       <Text style={{ color: C.sub, fontSize: 13, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{n === real.length ? 'خلصت كلها' : `${n} من ${real.length}`}</Text>
     </View>
   );

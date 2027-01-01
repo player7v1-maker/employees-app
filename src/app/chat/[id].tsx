@@ -179,7 +179,7 @@ export default function Chat() {
 
   const status = !on ? (works ? 'يشتغل الحين' : e.role) : brief ? 'يقرا رده…' : call.startedAt ? `${length(seconds)}  ${v.text}` : v.text;
   const hot = on ? (live && v.alert ? C.alert : undefined) : works ? WHO[e.id].b : undefined;
-  const auto = () => { const x = !call.manual; manual(x); setTip(''); setTimeout(() => setTip(x ? 'أرسل كلامك بضغطة على الخط' : 'أرسل لحالي أول ما تسكت'), 0); };
+  const auto = () => { const x = !call.manual; manual(x); setTip(''); setTimeout(() => setTip(x ? 'أرسل كلامك بضغطة على علامة الصوت' : 'أرسل لحالي أول ما تسكت'), 0); };
   const fresh = FULL && live && ready && call.state === 'listening' && !call.hearing && !lines.some((m) => m.from === 'me');
 
   const mineNow = busy ? messages?.find((m) => m.from === 'me' && m.at > mine - 900 && (on || m.call == null) && !!work(m.id) && !messages.some((x) => x.id === `re-${m.id}`)) : undefined;

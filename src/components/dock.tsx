@@ -5,11 +5,11 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring
 import { FULL } from '@modules/employee-call';
 import { useCall } from '@/lib/call';
 import type { Employee } from '@/lib/employees';
-import { C } from '@/lib/theme';
+import { C, WHO } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 import { buzz } from './tap';
 import { Text } from './text';
-import { WaveLine } from './wave';
+import { Voice as Pills } from './wave';
 
 export type Voice = ReturnType<typeof useVoice>;
 export function useVoice(e: Employee, tip?: string, typing?: boolean) {
@@ -63,7 +63,7 @@ export function useVoice(e: Employee, tip?: string, typing?: boolean) {
 
   const icon: IconName | undefined = stop ? 'x' : muted ? 'micOff' : his && FULL ? 'hand' : unsent || holding || (live && (call.manual || !FULL)) ? 'up' : undefined;
   const alert = muted || (unsent && mine) || holding;
-  return { text, hint, icon, tap, press, busy, his, live, held, holding, alert, stop };
+  return { e, text, hint, icon, tap, press, busy, his, held, muted, holding, alert, stop };
 }
 
 export function VoicePill({ v, reading, onStop }: { v: Voice;  reading?: boolean; onStop?: () => void }) {
@@ -71,14 +71,16 @@ export function VoicePill({ v, reading, onStop }: { v: Voice;  reading?: boolean
   const grow = useSharedValue(1);
   useEffect(() => { grow.value = withSpring(v.holding ? 1.06 : 1, { damping: 14, stiffness: 260 }); }, [v.holding, grow]);
   const body = useAnimatedStyle(() => ({ transform: [{ scale: grow.value }] }));
-  const icon = reading ? 'x' : v.icon;
+  const icon = reading ? 'x' : v.icon, { a, b } = WHO[v.e.id];
   return (
     <Animated.View entering={FadeIn.duration(200)} style={body}>
       <Pressable accessibilityRole="button" accessibilityLabel={reading ? 'وقّف القراية' : !v.stop && (v.busy || v.held || (v.his && !FULL)) ? v.text : v.hint} accessibilityHint={!reading && FULL ? 'ضغطة مطولة: تتكلم براحتك، وأول ما تفك ينرسل' : undefined} delayLongPress={260} pressRetentionOffset={400}
         onPress={reading ? () => { buzz(); onStop?.(); } : v.tap} onLongPress={reading ? undefined : () => v.press(true)} onPressOut={reading ? undefined : () => v.press(false)}
-        style={({ pressed }) => ({ height: 46, borderRadius: 23, borderCurve: 'continuous', backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 4, paddingStart: icon ? 10 : 12, paddingEnd: 10, overflow: 'hidden', opacity: pressed && !v.holding ? 0.8 : 1 })}>
-        {icon && <Animated.View key={icon} entering={FadeIn.duration(140)} exiting={FadeOut.duration(90)} pointerEvents="none"><Icon name={icon} size={17} color={v.alert ? C.alertInk : C.onInk} bold={icon === 'up' || icon === 'x'} /></Animated.View>}
-        <View pointerEvents="none"><WaveLine wave={wave} busy={v.busy} lit={v.live || v.his} width={icon ? 54 : 62} height={30} /></View>
+        style={({ pressed }) => ({ height: 46, borderRadius: 23, borderCurve: 'continuous', backgroundColor: a, backgroundImage: `linear-gradient(100deg, ${a}, ${b})`, padding: 1.5, opacity: pressed && !v.holding ? 0.75 : 1 })}>
+        <View style={{ height: 43, borderRadius: 21.5, borderCurve: 'continuous', backgroundColor: v.holding ? a : C.solid, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: icon ? 12 : 15, paddingEnd: 15 }}>
+        {icon && <Animated.View key={icon} entering={FadeIn.duration(140)} exiting={FadeOut.duration(90)} pointerEvents="none"><Icon name={icon} size={17} color={v.alert ? C.alert : C.text} bold={icon === 'up' || icon === 'x'} /></Animated.View>}
+        <View pointerEvents="none"><Pills wave={wave} id={v.e.id} busy={v.busy} his={v.his || !!reading} off={v.muted || v.held} /></View>
+        </View>
       </Pressable>
     </Animated.View>
   );

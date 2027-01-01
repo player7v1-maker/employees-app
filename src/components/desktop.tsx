@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Pressable, ScrollView, View } from 'react-native';
 import native from '@modules/employee-call';
 import { attached, gist, isCall, NO, YES } from '@/lib/api';
-import { LABEL, useCall } from '@/lib/call';
+import { useCall } from '@/lib/call';
 import { command, desk, PANEL, SIDE, togglePanel, useLayout } from '@/lib/desk';
 import { employee, EMPLOYEES, type Employee, type EmpId } from '@/lib/employees';
 import { KEYS } from '@/lib/keys';
@@ -16,9 +16,9 @@ import { around, search, whole } from '@/lib/search';
 import { add, files as held, offer } from '@/lib/share';
 import { useDesk, useStore, visible } from '@/lib/store';
 import { C, WHO } from '@/lib/theme';
-import { length, short } from '@/lib/time';
+import { short } from '@/lib/time';
 import { Permit } from './ask';
-import { useSeconds } from './call-bar';
+import { glow, OnCall } from './call-bar';
 import { FileCard } from './file';
 import { Icon, type IconName } from './icon';
 import { Card, Mark } from './mark';
@@ -71,13 +71,13 @@ function Person({ e, n, now, path, boss }: { e: Employee; n: number; now: boolea
 }
 
 function OnLine({ path }: { path: string }) {
-  const { call, mute, end } = useCall(), s = useSeconds(call.startedAt), e = employee(call.emp);
+  const { call, mute, end } = useCall(), e = employee(call.emp);
   if (call.state === 'idle' || !e || here(path) === e) return null;
   return (
-    <View style={{ backgroundColor: C.ink, borderRadius: 18, padding: 12, gap: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`ارجع لمكالمة ${e.name}`} onPress={() => go(`/chat/${e.id}`, path)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Pulse size={8} /><Text style={{ flex: 1, color: C.onInk, fontSize: 14.5, lineHeight: 24, fontWeight: '700', textAlign: 'right' }}>{e.name}</Text><Text style={{ color: C.dim, fontSize: 13, lineHeight: 21, fontVariant: ['tabular-nums'] }}>{call.startedAt ? `${length(s)}  ${call.muted ? 'مكتوم' : LABEL[call.state]}` : LABEL[call.state]}</Text></Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}>{([[call.muted ? 'فك الكتم' : 'كتم', call.muted ? 'micOff' : 'mic', () => mute(!call.muted), C.key], ['إنهاء', 'hangup', end, C.red]] as [string, IconName, () => void, string][]).map(([label, icon, f, color]) => <Pressable key={label} accessibilityRole="button" onPress={f} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 13, backgroundColor: color, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Icon name={icon} size={18} color="#fff" /><Text style={{ color: '#fff', fontSize: 13.5, lineHeight: 22, fontWeight: '500' }}>{label}</Text></Pressable>)}</View>
-    </View>
+    <View style={[glow(e.id), { borderRadius: 24 }]}><View style={{ backgroundColor: C.solid, borderRadius: 22.5, padding: 10, gap: 10 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`ارجع لمكالمة ${e.name}`} onPress={() => go(`/chat/${e.id}`, path)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingEnd: 4, borderRadius: 14 }}><OnCall size={42} /></Pressable>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{([[call.muted ? 'فك الكتم' : 'كتم', call.muted ? 'micOff' : 'mic', () => mute(!call.muted), call.muted ? C.ink : C.wash, call.muted ? C.onInk : C.text], ['إنهاء', 'hangup', end, C.red, C.onRed]] as [string, IconName, () => void, string, string][]).map(([label, icon, f, color, on]) => <Pressable key={label} accessibilityRole="button" onPress={f} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: color, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Icon name={icon} size={18} color={on} /><Text style={{ color: on, fontSize: 13.5, lineHeight: 22, fontWeight: '500' }}>{label}</Text></Pressable>)}</View>
+    </View></View>
   );
 }
 
@@ -218,7 +218,7 @@ export function Desktop({ up, children }: { up: boolean; children: ReactNode }) 
 
   const said = useMemo(() => EMPLOYEES.map((e) => {
     const list = chats[e.id] ?? [], from = seen[e.id] ?? 0, last = list.findLast((m) => m.from === 'emp' && m.call == null && !m.card && !m.quiet);
-    return { id: e.id, name: e.name, role: e.role, unread: list.filter((m) => m.from === 'emp' && m.call == null && !m.quiet && m.at > from).length, need: need.some((n) => n.e.id === e.id), busy: working(e.id), thinking: thinking.includes(e.id), last: last && { id: last.id, at: last.at, text: flat(gist(last)).slice(0, 1500) } };
+    return { id: e.id, name: e.name, color: WHO[e.id].b, role: e.role, unread: list.filter((m) => m.from === 'emp' && m.call == null && !m.quiet && m.at > from).length, need: need.some((n) => n.e.id === e.id), busy: working(e.id), thinking: thinking.includes(e.id), last: last && { id: last.id, at: last.at, text: flat(gist(last)).slice(0, 1500) } };
   }), [chats, seen, need.map((n) => n.m.id).join(), working, thinking]);
   useEffect(() => { desk!.tell({ emps: up ? said : [], paired: up, online, pc }); }, [said, up, online, pc]);
 

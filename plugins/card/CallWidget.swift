@@ -13,42 +13,57 @@ struct EmployeesCard: WidgetBundle {
   }
 }
 
-private let red = Color(red: 0.761, green: 0.165, blue: 0.212), soft = Color(red: 1, green: 0.612, blue: 0.635), ink = Color(red: 0.106, green: 0.094, blue: 0.122)
+private let red = Color(red: 0.761, green: 0.165, blue: 0.212), soft = Color(red: 1, green: 0.612, blue: 0.635), ink = Color(red: 0.106, green: 0.094, blue: 0.122), sub = Color(red: 0.373, green: 0.349, blue: 0.400)
+
+private func glow(_ emp: String) -> Color {
+  switch emp {
+  case "khazen": return Color(red: 1, green: 0.878, blue: 0.682)
+  case "faisal": return Color(red: 0.737, green: 0.922, blue: 0.910)
+  case "mujib": return Color(red: 0.804, green: 0.937, blue: 0.769)
+  case "rased": return Color(red: 0.965, green: 0.804, blue: 0.925)
+  case "basir": return Color(red: 1, green: 0.812, blue: 0.784)
+  case "taqni": return Color(red: 0.773, green: 0.875, blue: 1)
+  case "tabea": return Color(red: 1, green: 0.851, blue: 0.761)
+  default: return Color(red: 0.851, green: 0.804, blue: 0.984)
+  }
+}
 
 struct CallWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: CallAttributes.self) { context in
-      CardView(s: context.state)
-        .activityBackgroundTint(ink.opacity(0.86))
-        .activitySystemActionForegroundColor(.white)
+      CardView(s: context.state, light: true)
+        .activityBackgroundTint(Color(red: 0.984, green: 0.976, blue: 0.973).opacity(0.94))
+        .activitySystemActionForegroundColor(ink)
     } dynamicIsland: { context in
       DynamicIsland {
-        DynamicIslandExpandedRegion(.bottom) { CardView(s: context.state, face: 46, button: 48).padding(.horizontal, -12) }
+        DynamicIslandExpandedRegion(.bottom) { CardView(s: context.state, light: false, face: 46, button: 48).padding(.horizontal, -12) }
       } compactLeading: {
         Face(emp: context.state.emp, size: 22)
       } compactTrailing: {
-        Image(systemName: context.state.muted ? "mic.slash.fill" : "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(context.state.muted ? soft : .white)
+        Image(systemName: context.state.muted ? "mic.slash.fill" : "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(context.state.muted ? soft : glow(context.state.emp))
       } minimal: {
         Face(emp: context.state.emp, size: 22)
       }
-      .keylineTint(soft)
+      .keylineTint(glow(context.state.emp))
     }
   }
 }
 
 struct CardView: View {
   let s: CallAttributes.ContentState
+
+  let light: Bool
   var face: CGFloat = 56, button: CGFloat = 54
 
   var body: some View {
     HStack(spacing: 12) {
       Face(emp: s.emp, size: face)
       VStack(alignment: .leading, spacing: 3) {
-        Text(s.name).font(.system(size: 20, weight: .bold, design: .default)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-        status.font(.system(size: 15, weight: .medium)).foregroundStyle(s.muted ? soft : Color(white: 0.72)).lineLimit(1)
+        Text(s.name).font(.system(size: 20, weight: .bold, design: .default)).foregroundStyle(light ? ink : .white).lineLimit(1).minimumScaleFactor(0.7)
+        status.font(.system(size: 15, weight: .medium)).foregroundStyle(s.muted ? (light ? red : soft) : (light ? sub : Color(white: 0.72))).lineLimit(1)
       }
       Spacer(minLength: 0)
-      CardButton(intent: MuteCall(), icon: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? "فك الكتم" : "كتم المايك", size: button, fill: s.muted ? .white : Color(white: 1, opacity: 0.17), ink: s.muted ? .black : .white)
+      CardButton(intent: MuteCall(), icon: s.muted ? "mic.slash.fill" : "mic.fill", label: s.muted ? "فك الكتم" : "كتم المايك", size: button, fill: light ? (s.muted ? ink : ink.opacity(0.08)) : (s.muted ? .white : Color(white: 1, opacity: 0.17)), ink: light ? (s.muted ? .white : ink) : (s.muted ? .black : .white))
       CardButton(intent: EndCall(), icon: "phone.down.fill", label: "إنهاء المكالمة", size: button, fill: red, ink: .white)
     }
     .padding(.horizontal, 16)
